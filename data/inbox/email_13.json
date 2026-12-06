@@ -1,0 +1,9 @@
+{
+  "id": 13,
+  "from_name": "Michal Avraham",
+  "from": "michal.avraham@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-08T09:30",
+  "subject": "Board presentation moved",
+  "body": "Hi Dana,\n\nThe board presentation has moved from 22 December to 6 January. That gives us more time for the Q1 plan.\n\nMichal"
+}

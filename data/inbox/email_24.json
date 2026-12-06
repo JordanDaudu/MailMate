@@ -1,0 +1,9 @@
+{
+  "id": 24,
+  "from_name": "ProductCon Events",
+  "from": "events@productcon.example.org",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-12T10:05",
+  "subject": "Last chance: ProductCon tickets",
+  "body": "Early-bird tickets for ProductCon 2027 end this Sunday. Join 2,000 product people in Tel Aviv on 3 March 2027.\n\nTo stop receiving these emails, update your preferences on our website."
+}

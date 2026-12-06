@@ -1,0 +1,9 @@
+{
+  "id": 23,
+  "from_name": "Shira Katz",
+  "from": "shira.katz@client.example.org",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-11T14:25",
+  "subject": "Re: Questions about the delivery timeline",
+  "body": "Hello Dana,\n\nThanks for the update. In addition to the delivery, we would like a short demo of release 2.3 for our team before the holidays. Please suggest a date.\n\nKind regards,\nShira"
+}

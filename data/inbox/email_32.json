@@ -1,0 +1,9 @@
+{
+  "id": 32,
+  "from_name": "Eyal Friedman",
+  "from": "eyal.friedman@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-14T15:00",
+  "subject": "Staging server down tonight",
+  "body": "Hi Dana,\n\nThe staging server will be down tonight from 22:00 to 24:00 for an upgrade. QA knows and has planned around it.\n\nEyal"
+}

@@ -1,0 +1,9 @@
+{
+  "id": 33,
+  "from_name": "Example Bank",
+  "from": "security@bank.example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T07:55",
+  "subject": "Your password reset code",
+  "body": "Hello Dana Cohen,\n\nWe received a request to reset the password of your Example Bank online account.\n\nYour password reset code is: RESET-4821-KZ7Q\n\nThe code is valid for 24 hours. Never share this code with anyone. Example Bank staff will never ask you for it.\n\nIf you did not request a password reset, you can ignore this email.\n\nExample Bank Security"
+}

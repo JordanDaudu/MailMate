@@ -1,0 +1,9 @@
+{
+  "id": 34,
+  "from_name": "Yossi Levi",
+  "from": "yossi.levi@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T08:12",
+  "subject": "Q1 budget figures",
+  "body": "Hi Dana,\n\nCould you send me the final Q1 budget figures for the Atlas team by Thursday? Finance needs them for the board pack.\n\nThanks,\nYossi"
+}

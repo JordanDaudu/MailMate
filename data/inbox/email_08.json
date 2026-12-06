@@ -1,0 +1,9 @@
+{
+  "id": 8,
+  "from_name": "Tech Digest",
+  "from": "newsletter@techdigest.example.org",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-04T13:30",
+  "subject": "Tech Digest weekly: mobile release trends",
+  "body": "This week in Tech Digest:\n- Why smaller, more frequent mobile releases are winning\n- Five tips for running better sprint reviews\n- Interview: building design systems at scale\n\nYou are receiving this newsletter because you subscribed at techdigest.example.org."
+}

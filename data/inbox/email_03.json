@@ -1,0 +1,9 @@
+{
+  "id": 3,
+  "from_name": "Avi Peretz",
+  "from": "avi.peretz@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-02T09:15",
+  "subject": "Sprint 14 retrospective notes",
+  "body": "Hi Dana,\n\nNotes from today's retro:\n- Went well: the new code review rotation, fewer late merges.\n- To improve: test environments were unstable twice this sprint.\n- Action: Eyal will look into the staging server alerts.\n\nAvi"
+}

@@ -1,0 +1,9 @@
+{
+  "id": 7,
+  "from_name": "Tamar Shapiro",
+  "from": "tamar.shapiro@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-04T09:00",
+  "subject": "Usability test results",
+  "body": "Hi Dana,\n\nThe usability test of the new checkout flow is done. 7 of the 10 participants completed checkout without help. The main problem was the address form on small screens. Full report is on the shared drive.\n\nTamar"
+}

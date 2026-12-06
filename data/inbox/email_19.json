@@ -1,0 +1,9 @@
+{
+  "id": 19,
+  "from_name": "Eyal Friedman",
+  "from": "eyal.friedman@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-10T13:00",
+  "subject": "Bug triage: 3 blockers left",
+  "body": "Hi Dana,\n\nAfter today's triage we have 3 release blockers left for 2.3:\n- ATL-512: crash when the address field is empty\n- ATL-519: wrong currency on the receipt screen\n- ATL-523: push notifications not shown on older phones\n\nAll three are assigned.\n\nEyal"
+}

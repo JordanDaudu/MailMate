@@ -1,0 +1,9 @@
+{
+  "id": 11,
+  "from_name": "Eyal Friedman",
+  "from": "eyal.friedman@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-07T08:50",
+  "subject": "Release candidate 2.3 build is ready",
+  "body": "Hi Dana,\n\nThe first release candidate for Atlas 2.3 is built and deployed to staging. QA can start testing today. Build number: 2.3.0-rc1.\n\nEyal"
+}

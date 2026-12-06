@@ -1,0 +1,9 @@
+{
+  "id": 35,
+  "from_name": "Noa Mizrahi",
+  "from": "noa.mizrahi@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T08:30",
+  "subject": "Invitation: Atlas design review on Thursday",
+  "body": "Hi Dana,\n\nYou are invited to the Atlas design review on Thursday, 17 December, 14:00-15:00, in room 3B. We will go over the final onboarding screens.\n\nPlease reply to confirm whether you can attend.\n\nNoa"
+}

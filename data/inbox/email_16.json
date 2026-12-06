@@ -1,0 +1,9 @@
+{
+  "id": 16,
+  "from_name": "Avi Peretz",
+  "from": "avi.peretz@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-09T11:45",
+  "subject": "Code freeze starts 18 December",
+  "body": "Hi Dana,\n\nReminder for the team: code freeze for release 2.3 starts on Friday, 18 December at 18:00. After that, only fixes for release blockers can be merged.\n\nAvi"
+}

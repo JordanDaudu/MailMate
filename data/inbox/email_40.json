@@ -1,0 +1,9 @@
+{
+  "id": 40,
+  "from_name": "Avi Peretz",
+  "from": "avi.peretz@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T09:52",
+  "subject": "Sprint 15 planning agenda",
+  "body": "Hi Dana,\n\nAgenda for sprint 15 planning tomorrow at 10:00:\n1. Review of release 2.3\n2. Capacity during the holidays\n3. Top items from the Q1 backlog\n\nAvi"
+}

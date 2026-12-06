@@ -1,0 +1,9 @@
+{
+  "id": 31,
+  "from_name": "Tamar Shapiro",
+  "from": "tamar.shapiro@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-14T12:30",
+  "subject": "Usability session booked",
+  "body": "Hi Dana,\n\nThanks for the approval. The extra usability session is booked for Tuesday, 22 December, with 5 participants.\n\nTamar"
+}

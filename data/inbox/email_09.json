@@ -1,0 +1,9 @@
+{
+  "id": 9,
+  "from_name": "Yossi Levi",
+  "from": "yossi.levi@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-05T10:30",
+  "subject": "Office move survey",
+  "body": "Hi Dana,\n\nPlease fill in the short office move survey by 10 December. It asks which days your team usually works from the office.\n\nYossi"
+}

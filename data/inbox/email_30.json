@@ -1,0 +1,9 @@
+{
+  "id": 30,
+  "from_name": "Michal Avraham",
+  "from": "michal.avraham@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-14T11:20",
+  "subject": "Headcount approval for Q1",
+  "body": "Hi Dana,\n\nGood news: management approved two new developer positions for the Atlas team in Q1. HR will open the job posts this week.\n\nMichal"
+}

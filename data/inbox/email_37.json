@@ -1,0 +1,9 @@
+{
+  "id": 37,
+  "from_name": "Eyal Friedman",
+  "from": "eyal.friedman@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T09:05",
+  "subject": "RC 2.3 passed QA",
+  "body": "Hi Dana,\n\nGood news: release candidate 2.3.0-rc3 passed QA this morning. All three blockers are fixed. We are on track for delivery on 22 December.\n\nEyal"
+}

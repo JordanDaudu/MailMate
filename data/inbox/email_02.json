@@ -1,0 +1,9 @@
+{
+  "id": 2,
+  "from_name": "HR Team",
+  "from": "hr@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-01T11:05",
+  "subject": "Reminder: holiday vacation requests",
+  "body": "Hello everyone,\n\nPlease submit your vacation requests for the end-of-year period in the HR portal by Friday, 18 December. Requests submitted after that date may not be approved.\n\nThank you,\nHR Team"
+}

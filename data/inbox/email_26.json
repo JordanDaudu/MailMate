@@ -1,0 +1,9 @@
+{
+  "id": 26,
+  "from_name": "Deals Weekly",
+  "from": "promo@deals.example.net",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-13T10:00",
+  "subject": "50% off winter jackets this weekend",
+  "body": "Winter sale! Get 50% off all winter jackets until Sunday night. Free delivery on orders over 200 NIS.\n\nYou can unsubscribe at any time."
+}

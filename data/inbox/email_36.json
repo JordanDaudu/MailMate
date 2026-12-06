@@ -1,0 +1,9 @@
+{
+  "id": 36,
+  "from_name": "Galit Rosen",
+  "from": "galit.rosen@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T08:47",
+  "subject": "Updated travel policy",
+  "body": "Hi all,\n\nThe updated travel policy is now on the intranet. The main change: flights over 5 hours may be booked in premium economy. Hotel limits are unchanged.\n\nGalit\nFinance"
+}

@@ -1,0 +1,9 @@
+{
+  "id": 29,
+  "from_name": "Avi Peretz",
+  "from": "avi.peretz@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-14T09:30",
+  "subject": "Standup moved to 9:45 this week",
+  "body": "Hi team,\n\nBecause of the kitchen renovation noise, this week's daily standup will start at 9:45 instead of 9:30, in room 2A.\n\nAvi"
+}

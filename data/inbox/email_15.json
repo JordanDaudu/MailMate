@@ -1,0 +1,9 @@
+{
+  "id": 15,
+  "from_name": "IT Support",
+  "from": "it-support@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-09T10:00",
+  "subject": "Password policy update",
+  "body": "Hi all,\n\nStarting 1 January, company passwords must be at least 14 characters long. You will be asked to choose a new password the next time you sign in after that date. IT will never ask for your password by email.\n\nIT Support"
+}

@@ -1,0 +1,9 @@
+{
+  "id": 5,
+  "from_name": "Yossi Levi",
+  "from": "yossi.levi@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-03T10:20",
+  "subject": "Parking spots for the new hires",
+  "body": "Hi Dana,\n\nFacilities asked me how many extra parking spots your team will need in January. Can you let me know the number when you have it?\n\nThanks,\nYossi"
+}

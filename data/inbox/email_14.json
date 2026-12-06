@@ -1,0 +1,9 @@
+{
+  "id": 14,
+  "from_name": "Shira Katz",
+  "from": "shira.katz@client.example.org",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-08T15:20",
+  "subject": "Questions about the delivery timeline",
+  "body": "Hello Dana,\n\nCould you confirm that Atlas release 2.3 will be delivered to us by 22 December? We need to plan our internal training around it.\n\nKind regards,\nShira Katz\nClient Project Lead"
+}

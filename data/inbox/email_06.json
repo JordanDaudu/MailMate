@@ -1,0 +1,9 @@
+{
+  "id": 6,
+  "from_name": "Lior Ben-David",
+  "from": "lior.bendavid@cloudhost.example.net",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-03T14:00",
+  "subject": "Invoice #4471 for November hosting",
+  "body": "Dear Dana,\n\nPlease find the details of invoice #4471 for November hosting services:\nAmount: 3,250 USD\nDue date: 20 December 2026\n\nPayment can be made through your usual procurement process.\n\nBest regards,\nLior Ben-David\nCloudHost Billing"
+}

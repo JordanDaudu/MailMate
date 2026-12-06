@@ -1,0 +1,9 @@
+{
+  "id": 20,
+  "from_name": "Facilities",
+  "from": "facilities@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-10T16:30",
+  "subject": "Kitchen renovation next week",
+  "body": "Hello,\n\nThe third-floor kitchen will be closed from 14 to 17 December for renovation. Please use the kitchen on the second floor.\n\nFacilities"
+}

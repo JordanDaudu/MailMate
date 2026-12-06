@@ -1,0 +1,9 @@
+{
+  "id": 38,
+  "from_name": "Shira Katz",
+  "from": "shira.katz@client.example.org",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T09:20",
+  "subject": "Demo date",
+  "body": "Hello Dana,\n\nFor the release 2.3 demo, would Monday, 21 December at 11:00 work for you? It would be a one-hour video call with our team of six.\n\nKind regards,\nShira"
+}

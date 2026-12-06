@@ -1,0 +1,9 @@
+{
+  "id": 22,
+  "from_name": "Tech Digest",
+  "from": "newsletter@techdigest.example.org",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-11T12:00",
+  "subject": "Tech Digest weekly: AI tools for project managers",
+  "body": "This week in Tech Digest:\n- AI assistants for email and planning: what works today\n- How to write a release plan your client will read\n- Tool review: three roadmap apps compared\n\nYou are receiving this newsletter because you subscribed at techdigest.example.org."
+}

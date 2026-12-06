@@ -1,0 +1,9 @@
+{
+  "id": 1,
+  "from_name": "Michal Avraham",
+  "from": "michal.avraham@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-01T08:30",
+  "subject": "December priorities",
+  "body": "Hi Dana,\n\nWelcome back from the conference. For December, the priorities for the Atlas team are:\n1. Ship release 2.3 to the client before the holidays.\n2. Finish the onboarding redesign with Noa.\n3. Prepare the Q1 plan and budget.\n\nLet's catch up on Monday.\n\nMichal"
+}

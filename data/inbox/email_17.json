@@ -1,0 +1,9 @@
+{
+  "id": 17,
+  "from_name": "ShopOnline Orders",
+  "from": "orders@shop.example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-09T17:05",
+  "subject": "Your order #88213 has shipped",
+  "body": "Hi Dana,\n\nGood news! Your order #88213 (wireless headphones) has shipped and should arrive within 3 to 5 business days.\n\nThank you for shopping with us."
+}

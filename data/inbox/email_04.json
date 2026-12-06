@@ -1,0 +1,9 @@
+{
+  "id": 4,
+  "from_name": "IT Support",
+  "from": "it-support@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-02T16:40",
+  "subject": "Office Wi-Fi maintenance on Saturday",
+  "body": "Hi all,\n\nThe office Wi-Fi will be unavailable on Saturday, 5 December, between 08:00 and 12:00 for planned maintenance. No action is needed on your side.\n\nIT Support"
+}

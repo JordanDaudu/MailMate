@@ -1,0 +1,9 @@
+{
+  "id": 21,
+  "from_name": "Galit Rosen",
+  "from": "galit.rosen@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-11T09:10",
+  "subject": "Expense report reminder",
+  "body": "Hi Dana,\n\nA reminder that November expense reports are due on Wednesday, 16 December. Your report for the conference trip is still missing.\n\nGalit\nFinance"
+}

@@ -1,0 +1,9 @@
+{
+  "id": 18,
+  "from_name": "Tamar Shapiro",
+  "from": "tamar.shapiro@example.com",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-10T08:15",
+  "subject": "Approval for an extra usability session",
+  "body": "Hi Dana,\n\nCan you approve one more usability session to test the fixed address form? It would cost 1,200 NIS for participant fees. I'd like to run it next week.\n\nTamar"
+}
