@@ -1,0 +1,7 @@
+# Top-level dependencies only; pip installs their sub-dependencies.
+# Add a package here only when the code actually needs it.
+fastapi==0.165.2        # web page and API
+uvicorn==0.55.0         # runs the FastAPI app locally
+httpx==0.29.0           # HTTP calls to the local Ollama server
+markdown-it-py==4.3.0   # Markdown -> HTML (raw HTML disabled)
+pytest==9.2.0           # unit tests
