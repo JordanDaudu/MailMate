@@ -14,6 +14,7 @@ USER_EMAIL = "dana.cohen@example.com"
 # --- Model settings: identical in every official run ----------------------
 OLLAMA_URL = "http://127.0.0.1:11434/api/chat"  # local Ollama only
 MODEL = "qwen3.5:4b-q4_K_M"
+MODEL_LABEL = "Qwen 3.5"  # short name shown on the web page
 THINK = False  # no hidden reasoning: faster, and the transcript shows everything
 MODEL_OPTIONS = {"temperature": 0, "seed": 42, "num_ctx": 16384}
 REQUEST_TIMEOUT = 120  # seconds for one model call (includes model loading)

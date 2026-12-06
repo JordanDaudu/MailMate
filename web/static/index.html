@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MailMate</title>
+  <link rel="icon" href="/static/logo.png" type="image/png">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- Icons: drawn here once, used everywhere with <use href="#…">. No remote assets. -->
+  <svg class="icon-defs" aria-hidden="true">
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13h4l1.5 3h5L16 13h4M4 13l2.5-7h11L20 13v5H4z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5zM11.5 13.5L20 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2-5M5 4v4h4"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  </svg>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="logo" src="/static/logo.png" alt="">
+        <span class="wordmark">Mail<span>Mate</span></span>
+      </div>
+      <nav class="nav" aria-label="Mailbox">
+        <button class="nav-item" data-view="inbox"><svg class="icon"><use href="#i-inbox"/></svg>Inbox<span class="count" id="count-inbox"></span></button>
+        <button class="nav-item" data-view="sent"><svg class="icon"><use href="#i-send"/></svg>Sent<span class="count" id="count-sent"></span></button>
+        <button class="nav-item" data-view="deleted"><svg class="icon"><use href="#i-trash"/></svg>Deleted<span class="count" id="count-deleted"></span></button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="user" id="user-name"></div>
+        <div class="today" id="today"></div>
+        <button class="btn" id="reset"><svg class="icon"><use href="#i-reset"/></svg>Reset mailbox</button>
+      </div>
+    </aside>
+
+    <main class="panel mail">
+      <header class="panel-head">
+        <h1 id="mail-title">Inbox</h1>
+        <span class="panel-sub" id="mail-sub"></span>
+      </header>
+      <div class="mail-body" id="mail-body"></div>
+    </main>
+
+    <section class="panel assistant" aria-label="Assistant">
+      <header class="panel-head">
+        <h2>Assistant</h2>
+        <span class="chip" id="model"></span>
+      </header>
+      <div class="feed" id="feed">
+        <div class="welcome" id="welcome">
+          <img class="welcome-logo" src="/static/logo.png" alt="">
+          <p class="welcome-title">How can MailMate help?</p>
+          <p class="welcome-text">It can search, read, send and delete emails in this fictional mailbox.</p>
+          <div class="suggestions">
+            <button class="suggestion">Summarize today's emails</button>
+            <button class="suggestion">When and where is Noa's design review?</button>
+            <button class="suggestion">Reply to Noa to confirm I'll attend the design review</button>
+          </div>
+        </div>
+      </div>
+      <form class="composer" id="composer">
+        <textarea id="request" rows="2" placeholder="Ask MailMate about your inbox" aria-label="Request"></textarea>
+        <div class="composer-foot">
+          <span class="hint">Each request starts fresh · runs on this machine</span>
+          <button type="submit" class="send" id="send" aria-label="Send request"><svg class="icon"><use href="#i-up"/></svg></button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

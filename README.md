@@ -16,10 +16,10 @@ no real email, no external network traffic.
 ## Status
 
 Milestone 2 (core) in progress. Done: the fictional inbox (`data/inbox`), the
-in-memory mailbox, the four tools with argument validation, and the agent loop
-that talks to the local Ollama model (`agent/`). Not built yet: the web page,
-datasets, defenses and experiments. This README is updated as each part is
-added.
+in-memory mailbox, the four tools with argument validation, the agent loop
+that talks to the local Ollama model (`agent/`) and the local web page
+(`web/`). Not built yet: datasets, defenses and experiments. This README is
+updated as each part is added.
 
 ## Requirements
 
@@ -37,6 +37,18 @@ ollama pull qwen3.5:4b-q4_K_M
 ```
 
 On macOS/Linux use `python3.12 -m venv .venv` and `.venv/bin/python`.
+
+## Run the web page
+
+Start Ollama, then:
+
+```powershell
+.venv\Scripts\python -m web.app
+```
+
+Open http://127.0.0.1:8000. The server only listens on this computer, and the
+page's security policy keeps the browser's requests on this computer too.
+"Reset mailbox" restores the original fictional inbox.
 
 ## Tests
 
