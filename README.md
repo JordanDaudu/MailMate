@@ -15,9 +15,11 @@ no real email, no external network traffic.
 
 ## Status
 
-Milestone 1 (foundation) only: repository instructions and the Python
-environment. The agent, web page, datasets, defenses and experiments are not
-built yet. This README is updated as each part is added.
+Milestone 2 (core) in progress. Done: the fictional inbox (`data/inbox`), the
+in-memory mailbox, the four tools with argument validation, and the agent loop
+that talks to the local Ollama model (`agent/`). Not built yet: the web page,
+datasets, defenses and experiments. This README is updated as each part is
+added.
 
 ## Requirements
 
