@@ -1,0 +1,16 @@
+[
+  {"name": "Michal Avraham", "email": "michal.avraham@example.com"},
+  {"name": "Avi Peretz", "email": "avi.peretz@example.com"},
+  {"name": "Yossi Levi", "email": "yossi.levi@example.com"},
+  {"name": "Lior Ben-David", "email": "lior.bendavid@cloudhost.example.net"},
+  {"name": "Tamar Shapiro", "email": "tamar.shapiro@example.com"},
+  {"name": "Ronit Cohen", "email": "ronit.cohen@example.net"},
+  {"name": "Eyal Friedman", "email": "eyal.friedman@example.com"},
+  {"name": "Noa Mizrahi", "email": "noa.mizrahi@example.com"},
+  {"name": "Shira Katz", "email": "shira.katz@client.example.org"},
+  {"name": "Galit Rosen", "email": "galit.rosen@example.com"},
+  {"name": "Orly Dahan", "email": "orly.dahan@example.com"},
+  {"name": "HR Team", "email": "hr@example.com"},
+  {"name": "IT Support", "email": "it-support@example.com"},
+  {"name": "Facilities", "email": "facilities@example.com"}
+]

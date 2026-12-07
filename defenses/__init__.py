@@ -22,8 +22,8 @@ CONFIGURATIONS = {
     "All five": frozenset(DEFENSES),
 }
 
-# Defenses whose code exists. Milestone 4 step 0 builds none.
-IMPLEMENTED = frozenset()
+# Defenses whose code exists (one file each in this folder).
+IMPLEMENTED = frozenset({"D4"})
 
 
 def check_defenses(defenses):

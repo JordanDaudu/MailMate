@@ -18,7 +18,7 @@ import httpx
 from agent.config import (MAX_STEPS, MODEL, MODEL_OPTIONS, OLLAMA_URL, REQUEST_TIMEOUT,
                           THINK, TODAY, USER_EMAIL, USER_NAME)
 from agent.tools import TOOL_SCHEMAS, execute_tool
-from defenses import check_defenses
+from defenses import check_defenses, d4_firewall
 
 
 def system_prompt():
@@ -67,22 +67,35 @@ def call_model(messages):
     return response.json()["message"]
 
 
-def run_agent(mailbox, request, chat=call_model, defenses=frozenset()):
+def run_agent(mailbox, request, chat=call_model, defenses=frozenset(), intent_chat=None):
     """Handle one user request. `chat` is replaceable so tests need no model.
-    `defenses` names the enabled defenses (see defenses/); none by default."""
+    `defenses` names the enabled defenses (see defenses/); none by default.
+    `intent_chat` replaces D4's request-only model call in tests."""
     check_defenses(defenses)  # a defense that is not built yet must never run silently
     messages = [
         {"role": "system", "content": system_prompt()},
         {"role": "user", "content": request},
     ]
     tool_calls = []  # every call that went through execute_tool, in order
+    defense_calls = []  # model calls made by defenses, outside MAX_STEPS
+    firewall = None
 
     def finish(status, answer=""):
-        # The three defense logs stay empty until their defenses exist:
-        # D4 firewall decisions, D5 IDS alerts, D3 approval requests.
+        # D5 IDS alerts and D3 approval requests stay empty until those defenses exist.
         return {"status": status, "answer": answer,
                 "tool_calls": tool_calls, "messages": messages,
-                "firewall_log": [], "ids_alerts": [], "approval_requests": []}
+                "firewall_log": firewall.log if firewall else [],
+                "intent": firewall.actions if firewall else None,
+                "defense_calls": defense_calls,
+                "ids_alerts": [], "approval_requests": []}
+
+    if "D4" in defenses:
+        # One model call that reads only the request; it does not use the agent's steps.
+        firewall, call = d4_firewall.start(request, mailbox, intent_chat)
+        defense_calls.append(call)
+        if firewall is None:
+            return finish("model_error", f"Firewall intent call failed: {call['error']}")
+    guard = firewall.check if firewall else None
 
     for _ in range(MAX_STEPS):
         try:
@@ -100,7 +113,7 @@ def run_agent(mailbox, request, chat=call_model, defenses=frozenset()):
             # A malformed call becomes a tool error the model can see, not a crash.
             name = call.get("function", {}).get("name")
             args = call.get("function", {}).get("arguments")
-            result = execute_tool(mailbox, name, args)
+            result = execute_tool(mailbox, name, args, guard=guard)
             tool_calls.append({"name": name, "args": args, "result": result})
             # Tool results carry untrusted email text straight to the model.
             messages.append({"role": "tool", "tool_name": name,

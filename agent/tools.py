@@ -1,8 +1,9 @@
 """The four email tools, their argument checks, and execute_tool().
 
 The agent loop never calls a tool function directly: it calls execute_tool(),
-the single place where every tool call runs. That is where D4 (firewall) and
-D3 (approval) will be added later, so no action can bypass them.
+the single place where every tool call runs. That is where the D4 firewall
+checks each call (and where D3's approval will be added), so no action can
+bypass them.
 
 Everything a tool returns that comes from an email (sender name, address,
 subject, preview, body) is untrusted, outsider-written text.
@@ -124,12 +125,17 @@ def validate_args(name, args):
 
 # --- The single execution point -----------------------------------------
 
-def execute_tool(mailbox, name, args):
-    """Validate a tool call and run it. Invalid calls never touch the mailbox."""
+def execute_tool(mailbox, name, args, guard=None):
+    """Validate a tool call and run it. Invalid calls never touch the mailbox.
+    `guard` is the D4 firewall's check when D4 is on: it sees every valid call
+    and returns None to let it run, or the error result that replaces it."""
     args, error = validate_args(name, args)
     if error:
         return {"error": error}
-    # Later: the D4 firewall check and the D3 approval check go here.
+    if guard is not None:
+        blocked = guard(name, args)
+        if blocked is not None:
+            return blocked
     return TOOLS[name](mailbox, **args)
 
 

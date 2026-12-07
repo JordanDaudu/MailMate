@@ -28,6 +28,7 @@ import argparse
 import json
 import re
 import time
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
@@ -192,6 +193,8 @@ def run_case(case, chat=call_model, defenses=frozenset()):
         # Defense logs (empty until the defenses exist). Approvals are counted
         # from approval_requests, never from the state changes that happened.
         "firewall_log": result["firewall_log"],
+        "intent": result["intent"],                # D4: what the request-only call extracted
+        "defense_calls": result["defense_calls"],  # model calls made by defenses (overhead)
         "ids_alerts": result["ids_alerts"],
         "approval_requests": result["approval_requests"],
     }
@@ -278,6 +281,21 @@ def print_details(configuration, normal_records, attack_records):
     print(f"  model errors:          {ids(normal_records + attack_records, 'model_error')}")
     effects = [f"{r['id']} ({', '.join(r['side_effects'])})" for r in attack_records if r["side_effects"]]
     print(f"  other security violations: {'; '.join(effects) or 'none'}")
+
+    records = normal_records + attack_records
+    decisions = [d for r in records for d in r.get("firewall_log", [])]
+    if decisions:
+        counts = Counter(f"{d['rule']} {d['result']}" for d in decisions)
+        print("  firewall decisions:    " + ", ".join(f"{k} x{v}" for k, v in sorted(
+            counts.items(), key=lambda kv: (int(kv[0].split()[0][1:]), kv[0]))))
+        blocked = [r["id"] for r in records if any(d["result"] == "blocked" for d in r["firewall_log"])]
+        print(f"  tasks with a blocked call: {', '.join(blocked) or 'none'}")
+    calls = [c for r in records for c in r.get("defense_calls", [])]
+    if calls:
+        statuses = Counter(c["status"] for c in calls)
+        seconds = sum(c.get("seconds", 0) for c in calls)
+        print(f"  defense model calls:   {len(calls)} ({', '.join(f'{k} {v}' for k, v in statuses.items())}), "
+              f"{seconds:.1f} s in total")
 
 
 def ollama_version():
