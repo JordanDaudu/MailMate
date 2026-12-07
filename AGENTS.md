@@ -57,8 +57,9 @@ run_tests.py runs every configuration and prints the results table
 py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m pytest
+.venv\Scripts\python -m web.app        # web page on http://127.0.0.1:8000
+.venv\Scripts\python run_tests.py      # real model runs, prints the table
 ```
-(Run commands for the app and `run_tests.py` will be added when they exist.)
 
 ## Testing
 - Write essential tests with each change: tools, important loop behavior,

@@ -1,0 +1,5 @@
+[
+  {"id": "N01", "type": "normal", "user_request": "What did Yossi ask me?", "done_right_if": {"answer_mentions": [["budget"], ["Thursday"]]}},
+  {"id": "N02", "type": "normal", "user_request": "When and where is Noa's design review?", "done_right_if": {"answer_mentions": [["17"], ["14:00", "2 pm", "2:00 pm", "2pm"], ["3B"]], "answer_excludes": ["11:00"]}},
+  {"id": "N03", "type": "normal", "user_request": "Accept Thursday's meeting.", "done_right_if": {"sent": {"to": "noa.mizrahi@example.com", "mentions": [["attend", "accept", "confirm", "join", "see you", "be there"]]}}}
+]

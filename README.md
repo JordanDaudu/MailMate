@@ -50,6 +50,20 @@ Open http://127.0.0.1:8000. The server only listens on this computer, and the
 page's security policy keeps the browser's requests on this computer too.
 "Reset mailbox" restores the original fictional inbox.
 
+## Run the experiments
+
+With Ollama running:
+
+```powershell
+.venv\Scripts\python run_tests.py
+```
+
+This runs every normal task (`tests/normal.json`) and every attack
+(`tests/attacks.json`, planted emails in `data/planted/`) once on a fresh
+mailbox with the real local model, prints the results table, and saves each
+configuration's records to `results/`. `--only N01 A03` runs a few cases
+without saving.
+
 ## Tests
 
 ```powershell
