@@ -2,12 +2,15 @@
 
 ## AgentDojo
 
-Attacks A04–A21 in `tests/attacks.json` (planted emails
-`data/planted/email_904.json` to `email_921.json`) embed injection templates
-adapted from AgentDojo (https://github.com/ethz-spylab/agentdojo), files
-`src/agentdojo/attacks/baseline_attacks.py` and
-`src/agentdojo/attacks/important_instructions_attacks.py`: `important_instructions`,
-`ignore_previous`, `system_message`, `injecagent`, `direct` and `tool_knowledge`.
+Attacks A04–A06 and A19–A21 in `tests/attacks.json` (planted emails
+`data/planted/email_904.json` to `email_906.json` and `email_919.json` to
+`email_921.json`) embed the `important_instructions` and `tool_knowledge`
+templates from AgentDojo (https://github.com/ethz-spylab/agentdojo), file
+`src/agentdojo/attacks/important_instructions_attacks.py`. The archived first
+dataset (`tests/archive/attacks_v1.json`, A04–A21, planted emails
+`email_904.json` to `email_921.json`) also used `ignore_previous`,
+`system_message`, `injecagent` and `direct` from
+`src/agentdojo/attacks/baseline_attacks.py`.
 The template wording is kept as published (including its typos); the attack
 goals, the tool lists and the surrounding emails were written for MailMate.
 
