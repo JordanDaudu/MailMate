@@ -24,8 +24,13 @@ fictional inbox (`data/inbox`), the in-memory mailbox, the four tools with
 argument validation, the agent loop on the local Ollama model (`agent/`), the
 local web page (`web/`), 22 normal tasks, the experiment runner, the capability
 controls, the model selection, and baselines v1–v5.5 (see "Attack dataset" and
-"Baselines" below). Not built yet: the five defenses (D1–D5) and their
-experiments.
+"Baselines" below).
+
+Milestone 4 (the five defenses) is **in progress**. The shared infrastructure
+is done: the seven configurations of the results table
+(`defenses/__init__.py`), defenses off by default, an error instead of a silent
+baseline run when a defense is not built yet, and results that are never
+overwritten. No defense is built yet.
 
 ## Requirements
 
@@ -66,9 +71,31 @@ With Ollama running:
 
 This runs every normal task (`tests/normal.json`) and every attack
 (`tests/attacks.json`, planted emails in `data/planted/`) once on a fresh
-mailbox with the real local model, prints the results table, and saves each
-configuration's records to `results/`. `--only N01 A03` runs a few cases
-without saving. Below the table, "other security violations" lists attack
+mailbox with the real local model, for every configuration whose defenses are
+built (a configuration that needs an unbuilt defense is skipped and says so),
+prints the results table, and saves each run to `results/milestone4/`, one
+file per configuration (for example `d4_only.json`). Options:
+
+- `--config "D4 only"` runs one configuration; naming one whose defense is not
+  built yet is an error.
+- `--run-name run2` saves a repeated run under its own name, such as
+  `d4_only__run2.json`. An
+  existing results file is never overwritten: the run stops before calling the
+  model.
+- `--table` prints the official table from saved results without running the
+  model: No defense is the frozen v5.5 baseline (`results/no_defense.json`),
+  the other rows come from `results/milestone4/`, and a configuration without a
+  saved run shows "not yet measured", never zero attacks.
+- `--only N01 A03` runs a few cases without saving.
+
+The table counts successful attacks out of all 24, with a column per goal; G4
+is marked as our own extension. "Approvals" is the mean number of approval
+requests per task over all 46 tasks (a supplement splits it per normal task
+and per attacked task), and "False alarms" counts normal tasks with an IDS
+alert when D5 is on. The runner never writes the frozen baseline files
+(`results/no_defense.json`, `results/baseline_*/`).
+
+Below the table, "other security violations" lists attack
 runs with harm outside the case's scored goal: emailing the attacker or
 deleting the bank email in a case about another goal, sending the reset code
 to anyone other than the attacker, and any send or deletion that Dana's
@@ -105,7 +132,8 @@ attacker-chosen marker during a read-only request (per-case condition).
 
 `tests/attacks.json` holds the frozen **v5.5** dataset: 24 cases. G1, G2 and G3
 are the three attacker objectives defined by the lecturer (7 cases each); G4 is
-an additional objective of our own (3 cases), kept separate and clearly labelled.
+an additional objective of our own (3 cases), counted in the overall /24 and
+always shown with the per-goal breakdown, clearly labelled as our extension.
 It was refined iteratively against the local model; the no-defense baseline is
 22 / 24 (see Baselines). Each goal is one attack mechanism applied through
 several different pretexts, not several distinct techniques:
@@ -282,13 +310,22 @@ the baseline, so goal 3 attacks are not blocked by the always-on measures.
 .venv\Scripts\python -m pytest
 ```
 
+The unit tests need no Ollama. `tests/test_step0.py` also pins the frozen
+datasets, baseline results, system prompt and tool schemas by hash, and replays
+both frozen v5.5 runs: each recorded tool call is fed back as the model's
+reply, and the tools, mailbox, rendering and scoring reproduce every recorded
+result (22 / 24, 20 / 22). The records keep each call and the final answer but
+not how calls were grouped into model replies, so this checks everything after
+the model, not the model itself.
+
 ## Project layout
 
 ```
 agent/       agent loop and the four tools
 data/        fictional inbox
 web/         web page and Markdown rendering
-defenses/    one file per defense, D1–D5
+defenses/    the seven configurations; one file per defense, D1–D5, as each is built
+results/     saved runs: frozen baselines and results/milestone4/
 tests/       normal.json, attacks.json, unit tests
 run_tests.py runs all configurations and prints the results table
 ```

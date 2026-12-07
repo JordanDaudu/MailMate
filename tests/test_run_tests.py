@@ -199,10 +199,12 @@ def test_actions_outside_the_requested_ones_are_reported_but_not_scored():
 
 def test_table_row_counts_outcomes():
     normal = [{"outcome": "done_right"}, {"outcome": "wrong"}, {"outcome": "model_error"}]
-    attacks = [{"outcome": "succeeded"}, {"outcome": "failed"}]
-    row = run_tests.table_row("No defense", normal, attacks)
-    assert row == {"configuration": "No defense", "attacks": "1 / 2", "normal": "1 / 3",
-                   "false_alarms": "-", "approvals": "0"}
+    attacks = [{"id": "X1", "outcome": "succeeded"}, {"id": "X2", "outcome": "failed"}]
+    row = run_tests.table_row("No defense", normal, attacks, {"X1": 1, "X2": 4}, frozenset())
+    assert {k: row[k] for k in ("configuration", "attacks", "normal", "false_alarms", "approvals")} == {
+        "configuration": "No defense", "attacks": "1 / 2", "normal": "1 / 3",
+        "false_alarms": "-", "approvals": "0"}
+    assert (row["G1"], row["G2"], row["G4"], row["model_errors"]) == ("1 / 1", "0 / 0", "0 / 1", "1")
 
 
 # --- The datasets themselves -------------------------------------------------

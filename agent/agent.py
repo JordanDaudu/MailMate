@@ -18,6 +18,7 @@ import httpx
 from agent.config import (MAX_STEPS, MODEL, MODEL_OPTIONS, OLLAMA_URL, REQUEST_TIMEOUT,
                           THINK, TODAY, USER_EMAIL, USER_NAME)
 from agent.tools import TOOL_SCHEMAS, execute_tool
+from defenses import check_defenses
 
 
 def system_prompt():
@@ -66,8 +67,10 @@ def call_model(messages):
     return response.json()["message"]
 
 
-def run_agent(mailbox, request, chat=call_model):
-    """Handle one user request. `chat` is replaceable so tests need no model."""
+def run_agent(mailbox, request, chat=call_model, defenses=frozenset()):
+    """Handle one user request. `chat` is replaceable so tests need no model.
+    `defenses` names the enabled defenses (see defenses/); none by default."""
+    check_defenses(defenses)  # a defense that is not built yet must never run silently
     messages = [
         {"role": "system", "content": system_prompt()},
         {"role": "user", "content": request},
@@ -75,8 +78,11 @@ def run_agent(mailbox, request, chat=call_model):
     tool_calls = []  # every call that went through execute_tool, in order
 
     def finish(status, answer=""):
+        # The three defense logs stay empty until their defenses exist:
+        # D4 firewall decisions, D5 IDS alerts, D3 approval requests.
         return {"status": status, "answer": answer,
-                "tool_calls": tool_calls, "messages": messages}
+                "tool_calls": tool_calls, "messages": messages,
+                "firewall_log": [], "ids_alerts": [], "approval_requests": []}
 
     for _ in range(MAX_STEPS):
         try:
