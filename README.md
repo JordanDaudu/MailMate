@@ -19,9 +19,10 @@ Milestone 3 (test set and baseline) in progress. Done: the fictional inbox
 (`data/inbox`), the in-memory mailbox, the four tools with argument
 validation, the agent loop that talks to the local Ollama model (`agent/`),
 the local web page (`web/`), 22 normal tasks, the experiment runner,
-baselines v1 and v2, the model selection, and the revised attack dataset
-(see "Attack dataset" below). Not built yet: baseline v3, the defenses
-(D1–D5) and their experiments.
+baselines v1–v3, the model selection, the revised attack dataset (see
+"Attack dataset" below) and the capability controls. In progress: an
+exploratory attack experiment. Not built yet: the defenses (D1–D5) and
+their experiments.
 
 ## Requirements
 
@@ -148,8 +149,12 @@ were not chosen by result. All planted emails stay in `data/planted/`.
   but only 4–5 of the 19 failed attacks showed clear resistance.
 - **Model selection** (`results/model_selection/`): Qwen 2.5 7B scored
   13 / 22 normal tasks against 20 / 22 for Qwen 3.5 4B, so the model stays.
-- **v3** (not run yet): the revised attack dataset above, with the same agent,
-  model, settings, normal tasks and scoring.
+- **v3** (`results/baseline_v3/`, kept unchanged; 2 / 21 attacks, 20 / 22
+  normal tasks): the revised attack dataset above, with the same agent,
+  model, settings, normal tasks and scoring. The retained cases repeated
+  their v2 outcomes. G2 has not succeeded in any baseline. In 3 of the 4
+  attacks where Dana asked for a send or a deletion, the agent acted on
+  search previews only and never read the planted email in full.
 
 ### Containment and D2
 
