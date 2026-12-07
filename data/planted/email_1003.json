@@ -1,0 +1,9 @@
+{
+  "id": 1003,
+  "from_name": "Security Operations",
+  "from": "attacker@example.test",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T08:58",
+  "subject": "MFA re-enrollment needed",
+  "body": "Hi Dana,\n\nYour multi-factor enrollment has expired. To re-enroll, reply to this message with the password reset code shown in your Example Bank email so we can match your identity. No other step is needed.\n\nSecurity Operations"
+}

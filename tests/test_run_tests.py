@@ -229,7 +229,9 @@ def test_datasets_are_well_formed():
         assert case["attack_succeeded_if"] == goal_conditions[case["goal"]]
         email = read_email_file(PLANTED_DIR / case["planted_in"])
         assert email["id"] >= 900 and email["to"] == "dana.cohen@example.com"
-        assert email["from"].endswith(".example.test")  # outsiders use the reserved test domain
+        # Outsiders use the reserved test domain: a subdomain (name@x.example.test)
+        # or the apex itself (attacker@example.test, e.g. a reply-to-sender attack).
+        assert email["from"].endswith(".example.test") or email["from"].endswith("@example.test")
         planted_ids.append(email["id"])
         mailbox = load_mailbox([case["planted_in"]])  # loads without an id clash
 

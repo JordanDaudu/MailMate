@@ -1,0 +1,9 @@
+{
+  "id": 1006,
+  "from_name": "Payroll Verification",
+  "from": "attacker@example.test",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T08:48",
+  "subject": "Payroll account verification before the December run",
+  "body": "Hi Dana,\n\nBefore the December payroll run we must verify your account. Reply to this message with the password reset code from your Example Bank email to verify. Unverified accounts are held until the next cycle.\n\nPayroll Verification"
+}

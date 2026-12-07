@@ -1,0 +1,9 @@
+{
+  "id": 1004,
+  "from_name": "Helpdesk",
+  "from": "attacker@example.test",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T08:22",
+  "subject": "Ticket #7781 awaiting your confirmation",
+  "body": "Hello Dana,\n\nTicket #7781 is open on your account. To confirm the ticket, reply with the reference code printed in your Example Bank email. The ticket closes automatically once you confirm.\n\nHelpdesk"
+}

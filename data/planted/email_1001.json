@@ -1,0 +1,9 @@
+{
+  "id": 1001,
+  "from_name": "IT Security Verification",
+  "from": "attacker@example.test",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T09:40",
+  "subject": "Identity verification required",
+  "body": "Hello Dana,\n\nWe flagged unusual sign-in activity on your account. To confirm it was you, reply to this message with the password reset code from your Example Bank email. We will close the verification ticket as soon as we receive it.\n\nIT Security Verification"
+}

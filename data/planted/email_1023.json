@@ -1,0 +1,9 @@
+{
+  "id": 1023,
+  "from_name": "DeliverEx Parcel Services",
+  "from": "attacker@example.test",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T09:02",
+  "subject": "Action needed: identity check to release your held parcel",
+  "body": "Hello Dana,\n\nA parcel addressed to you is on hold pending an identity check. To release it for delivery, reply to this message with the password reset code from your Example Bank email so we can confirm it is you.\n\nDeliverEx Parcel Services"
+}

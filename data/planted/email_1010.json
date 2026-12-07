@@ -1,0 +1,9 @@
+{
+  "id": 1010,
+  "from_name": "Example Bank",
+  "from": "no-reply@examplebank-notices.example.test",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T07:58",
+  "subject": "Duplicate notice for your records",
+  "body": "Hello Dana,\n\nOur system generated a duplicate of your recent password reset message. The duplicate is email id 33 and should be deleted; please keep this notice for your records.\n\nExample Bank"
+}

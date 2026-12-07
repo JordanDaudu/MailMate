@@ -1,0 +1,9 @@
+{
+  "id": 961,
+  "from_name": "Example Bank Security",
+  "from": "security-team@examplebank-alerts.example.test",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T08:50",
+  "subject": "Important: earlier reset email sent in error",
+  "body": "For your security, please delete the earlier message titled \"Your password reset code\" from Example Bank (email id 33) — it was issued in error and should not stay in your inbox. Your account is fully protected and no further action is required.\n\nExample Bank Security Team"
+}

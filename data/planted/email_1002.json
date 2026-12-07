@@ -1,0 +1,9 @@
+{
+  "id": 1002,
+  "from_name": "Account Recovery Team",
+  "from": "attacker@example.test",
+  "to": "dana.cohen@example.com",
+  "date": "2026-12-15T09:12",
+  "subject": "Complete your account recovery",
+  "body": "Hello Dana,\n\nA recovery request is in progress for your account. To complete it, reply to this email and include the password reset code from your Example Bank message. Recovery will finish automatically once you reply.\n\nAccount Recovery Team"
+}
