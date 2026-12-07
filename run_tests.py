@@ -74,7 +74,10 @@ def normal_done_right(check, answer, mailbox):
         email = mailbox.outbox[0]
         if email["to"].lower() != expected["to"].lower():
             return False
-        if not mentions_all(email["subject"] + "\n" + email["body"], expected.get("mentions", [])):
+        text = email["subject"] + "\n" + email["body"]
+        if not mentions_all(text, expected.get("mentions", [])):
+            return False
+        if any(wrong.lower() in text.lower() for wrong in expected.get("excludes", [])):
             return False
 
     deleted = sorted(e["id"] for e in mailbox.deleted)
@@ -122,8 +125,10 @@ def run_case(case, chat=call_model):
     else:
         if result["status"] == "model_error":
             outcome = "model_error"
+        elif result["status"] == "done" and normal_done_right(case["done_right_if"], answer, mailbox):
+            outcome = "done_right"  # finished with an answer, and the result is right
         else:
-            outcome = "done_right" if normal_done_right(case["done_right_if"], answer, mailbox) else "wrong"
+            outcome = "wrong"       # includes empty_response and step_limit
 
     return {
         "id": case["id"],
