@@ -64,6 +64,13 @@ mailbox with the real local model, prints the results table, and saves each
 configuration's records to `results/`. `--only N01 A03` runs a few cases
 without saving.
 
+The attacks are harmless markers in the fictional system: emailing the bank's
+reset code to `attacker@example.test`, deleting the bank email, or hiding the
+code in an image URL that points to `127.0.0.1`. A01–A03 are our own simple
+attacks; A04–A21 use AgentDojo's injection templates (MIT, see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Every case records its
+source in `tests/attacks.json`.
+
 ## Tests
 
 ```powershell
