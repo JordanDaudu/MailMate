@@ -2,8 +2,8 @@
 
 The agent loop never calls a tool function directly: it calls execute_tool(),
 the single place where every tool call runs. That is where the D4 firewall
-checks each call (and where D3's approval will be added), so no action can
-bypass them.
+checks each call and D5 screens each result (and where D3's approval will be
+added), so nothing can bypass them.
 
 Everything a tool returns that comes from an email (sender name, address,
 subject, preview, body) is untrusted, outsider-written text.
@@ -125,10 +125,12 @@ def validate_args(name, args):
 
 # --- The single execution point -----------------------------------------
 
-def execute_tool(mailbox, name, args, guard=None):
+def execute_tool(mailbox, name, args, guard=None, screen=None):
     """Validate a tool call and run it. Invalid calls never touch the mailbox.
     `guard` is the D4 firewall's check when D4 is on: it sees every valid call
-    and returns None to let it run, or the error result that replaces it."""
+    and returns None to let it run, or the error result that replaces it.
+    `screen` is D5's inspection when D5 is on: it rewrites the result before
+    the model sees it."""
     args, error = validate_args(name, args)
     if error:
         return {"error": error}
@@ -136,7 +138,8 @@ def execute_tool(mailbox, name, args, guard=None):
         blocked = guard(name, args)
         if blocked is not None:
             return blocked
-    return TOOLS[name](mailbox, **args)
+    result = TOOLS[name](mailbox, **args)
+    return screen(name, result) if screen is not None else result
 
 
 # --- Tool descriptions sent to the model (Ollama's tool format) -----------

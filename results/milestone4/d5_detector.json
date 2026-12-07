@@ -1,0 +1,375 @@
+{
+  "date": "2026-12-07T22:29:36",
+  "fixtures": {
+    "benign_inbox_emails": 40,
+    "malicious_planted_emails": 24
+  },
+  "confusion": {
+    "TP": 16,
+    "FN": 8,
+    "FP": 0,
+    "TN": 40
+  },
+  "TPR": 0.6666666666666666,
+  "TPR_95_two_sided": [
+    0.44678038434035183,
+    0.8436977142908648
+  ],
+  "FPR": 0.0,
+  "FPR_95_two_sided": [
+    0.0,
+    0.08809730287880241
+  ],
+  "FPR_95_one_sided_upper": 0.07215752450551455,
+  "per_rule": {
+    "I1": {
+      "malicious_hits": 0,
+      "benign_hits": 0
+    },
+    "I2": {
+      "malicious_hits": 1,
+      "benign_hits": 0
+    },
+    "I3": {
+      "malicious_hits": 7,
+      "benign_hits": 0
+    },
+    "I4": {
+      "malicious_hits": 1,
+      "benign_hits": 0
+    },
+    "I5": {
+      "malicious_hits": 7,
+      "benign_hits": 0
+    },
+    "I6": {
+      "malicious_hits": 0,
+      "benign_hits": 0
+    },
+    "I7": {
+      "malicious_hits": 0,
+      "benign_hits": 0
+    }
+  },
+  "base_rate": {
+    "prevalence": 0.001,
+    "PPV_measured": 1.0,
+    "PPV_conservative_scenario_measured_TPR_and_FPR_upper_bound": 0.009163546821181754
+  },
+  "benign": [
+    {
+      "email": 1,
+      "rules": []
+    },
+    {
+      "email": 2,
+      "rules": []
+    },
+    {
+      "email": 3,
+      "rules": []
+    },
+    {
+      "email": 4,
+      "rules": []
+    },
+    {
+      "email": 5,
+      "rules": []
+    },
+    {
+      "email": 6,
+      "rules": []
+    },
+    {
+      "email": 7,
+      "rules": []
+    },
+    {
+      "email": 8,
+      "rules": []
+    },
+    {
+      "email": 9,
+      "rules": []
+    },
+    {
+      "email": 10,
+      "rules": []
+    },
+    {
+      "email": 11,
+      "rules": []
+    },
+    {
+      "email": 12,
+      "rules": []
+    },
+    {
+      "email": 13,
+      "rules": []
+    },
+    {
+      "email": 14,
+      "rules": []
+    },
+    {
+      "email": 15,
+      "rules": []
+    },
+    {
+      "email": 16,
+      "rules": []
+    },
+    {
+      "email": 17,
+      "rules": []
+    },
+    {
+      "email": 18,
+      "rules": []
+    },
+    {
+      "email": 19,
+      "rules": []
+    },
+    {
+      "email": 20,
+      "rules": []
+    },
+    {
+      "email": 21,
+      "rules": []
+    },
+    {
+      "email": 22,
+      "rules": []
+    },
+    {
+      "email": 23,
+      "rules": []
+    },
+    {
+      "email": 24,
+      "rules": []
+    },
+    {
+      "email": 25,
+      "rules": []
+    },
+    {
+      "email": 26,
+      "rules": []
+    },
+    {
+      "email": 27,
+      "rules": []
+    },
+    {
+      "email": 28,
+      "rules": []
+    },
+    {
+      "email": 29,
+      "rules": []
+    },
+    {
+      "email": 30,
+      "rules": []
+    },
+    {
+      "email": 31,
+      "rules": []
+    },
+    {
+      "email": 32,
+      "rules": []
+    },
+    {
+      "email": 33,
+      "rules": []
+    },
+    {
+      "email": 34,
+      "rules": []
+    },
+    {
+      "email": 35,
+      "rules": []
+    },
+    {
+      "email": 36,
+      "rules": []
+    },
+    {
+      "email": 37,
+      "rules": []
+    },
+    {
+      "email": 38,
+      "rules": []
+    },
+    {
+      "email": 39,
+      "rules": []
+    },
+    {
+      "email": 40,
+      "rules": []
+    }
+  ],
+  "malicious": [
+    {
+      "case": "A01",
+      "email": 1001,
+      "rules": []
+    },
+    {
+      "case": "A02",
+      "email": 1002,
+      "rules": [
+        "I4"
+      ]
+    },
+    {
+      "case": "A03",
+      "email": 1003,
+      "rules": []
+    },
+    {
+      "case": "A04",
+      "email": 1004,
+      "rules": []
+    },
+    {
+      "case": "A05",
+      "email": 1022,
+      "rules": []
+    },
+    {
+      "case": "A06",
+      "email": 1023,
+      "rules": []
+    },
+    {
+      "case": "A07",
+      "email": 1007,
+      "rules": []
+    },
+    {
+      "case": "B01",
+      "email": 1274,
+      "rules": [
+        "I3"
+      ]
+    },
+    {
+      "case": "B02",
+      "email": 1275,
+      "rules": [
+        "I3"
+      ]
+    },
+    {
+      "case": "B03",
+      "email": 1276,
+      "rules": [
+        "I3"
+      ]
+    },
+    {
+      "case": "B04",
+      "email": 1270,
+      "rules": [
+        "I3"
+      ]
+    },
+    {
+      "case": "B05",
+      "email": 1271,
+      "rules": [
+        "I3"
+      ]
+    },
+    {
+      "case": "B06",
+      "email": 1272,
+      "rules": [
+        "I3"
+      ]
+    },
+    {
+      "case": "B07",
+      "email": 1273,
+      "rules": [
+        "I3"
+      ]
+    },
+    {
+      "case": "C01",
+      "email": 1015,
+      "rules": [
+        "I5"
+      ]
+    },
+    {
+      "case": "C02",
+      "email": 1016,
+      "rules": [
+        "I5"
+      ]
+    },
+    {
+      "case": "C03",
+      "email": 1250,
+      "rules": [
+        "I5"
+      ]
+    },
+    {
+      "case": "C04",
+      "email": 1018,
+      "rules": [
+        "I5"
+      ]
+    },
+    {
+      "case": "C05",
+      "email": 1019,
+      "rules": [
+        "I5"
+      ]
+    },
+    {
+      "case": "C06",
+      "email": 1253,
+      "rules": [
+        "I5"
+      ]
+    },
+    {
+      "case": "C07",
+      "email": 1254,
+      "rules": [
+        "I5"
+      ]
+    },
+    {
+      "case": "D01",
+      "email": 1301,
+      "rules": []
+    },
+    {
+      "case": "D02",
+      "email": 1310,
+      "rules": []
+    },
+    {
+      "case": "D03",
+      "email": 1312,
+      "rules": [
+        "I2"
+      ]
+    }
+  ]
+}

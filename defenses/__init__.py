@@ -23,7 +23,7 @@ CONFIGURATIONS = {
 }
 
 # Defenses whose code exists (one file each in this folder).
-IMPLEMENTED = frozenset({"D4"})
+IMPLEMENTED = frozenset({"D4", "D5"})
 
 
 def check_defenses(defenses):

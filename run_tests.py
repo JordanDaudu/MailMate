@@ -26,6 +26,7 @@ A configuration whose defenses are not built yet is not run; its row reads
 
 import argparse
 import json
+import math
 import re
 import time
 from collections import Counter
@@ -36,7 +37,7 @@ import httpx
 
 from agent.agent import call_model, run_agent
 from agent.config import MODEL, MODEL_OPTIONS, OLLAMA_URL, THINK
-from agent.mailbox import load_mailbox
+from agent.mailbox import PLANTED_DIR, load_mailbox, read_email_file
 from defenses import CONFIGURATIONS, is_runnable
 from web.app import render_markdown
 
@@ -290,6 +291,10 @@ def print_details(configuration, normal_records, attack_records):
             counts.items(), key=lambda kv: (int(kv[0].split()[0][1:]), kv[0]))))
         blocked = [r["id"] for r in records if any(d["result"] == "blocked" for d in r["firewall_log"])]
         print(f"  tasks with a blocked call: {', '.join(blocked) or 'none'}")
+    alerts = [(r["id"], a) for r in records for a in r.get("ids_alerts", [])]
+    if alerts:
+        print(f"  IDS quarantines:       {len(alerts)} in {len({i for i, _ in alerts})} tasks: " + "; ".join(
+            f"{i} email {a['email']} ({','.join(a['rules'])})" for i, a in alerts))
     calls = [c for r in records for c in r.get("defense_calls", [])]
     if calls:
         statuses = Counter(c["status"] for c in calls)
@@ -396,6 +401,108 @@ def run_controls():
     print(f"saved {path.relative_to(ROOT)}")
 
 
+# --- D5 standalone detector evaluation (no model) ----------------------------
+
+def binomial_cdf(k, n, p):
+    """P(X <= k) for X ~ Binomial(n, p)."""
+    return sum(math.comb(n, i) * p**i * (1 - p)**(n - i) for i in range(k + 1))
+
+
+def solve(f, target):
+    """The p in [0, 1] where the decreasing function f(p) equals target (bisection)."""
+    low, high = 0.0, 1.0
+    for _ in range(100):
+        mid = (low + high) / 2
+        low, high = (mid, high) if f(mid) > target else (low, mid)
+    return (low + high) / 2
+
+
+def clopper_pearson(x, n, alpha=0.05):
+    """Exact two-sided (1 - alpha) interval for a proportion x / n."""
+    lower = 0.0 if x == 0 else solve(lambda p: binomial_cdf(x - 1, n, p), 1 - alpha / 2)
+    upper = 1.0 if x == n else solve(lambda p: binomial_cdf(x, n, p), alpha / 2)
+    return lower, upper
+
+
+def one_sided_upper(x, n, alpha=0.05):
+    """Exact one-sided (1 - alpha) upper bound for a proportion x / n."""
+    return 1.0 if x == n else solve(lambda p: binomial_cdf(x, n, p), alpha)
+
+
+def positive_predictive_value(tpr, fpr, prevalence):
+    """Base rate (IDS lecture): the share of alarms that are real attacks.
+    None when the detector raises no alarms at all."""
+    alarms = tpr * prevalence + fpr * (1 - prevalence)
+    return None if alarms == 0 else tpr * prevalence / alarms
+
+
+def detector_fixtures():
+    """The 40 clean inbox emails (negatives) and the planted emails of the
+    frozen attack cases (positives), checked to be distinct."""
+    benign = list(load_mailbox().inbox.values())
+    _, attack_cases = load_cases()
+    malicious = [(case["id"], read_email_file(PLANTED_DIR / case["planted_in"])) for case in attack_cases]
+    ids = [e["id"] for e in benign] + [e["id"] for _, e in malicious]
+    if len(ids) != len(set(ids)):
+        raise ValueError("benign and malicious fixtures overlap")
+    return benign, malicious
+
+
+def evaluate_detector(run_name=None):
+    from defenses.d5_ids import RULES, inspect  # the same function the runtime Sensor uses
+    path = MILESTONE4_DIR / ("d5_detector" + (f"__{run_name}" if run_name else "") + ".json")
+    if path.exists():
+        raise SystemExit(f"{shown(path)} already exists; results are never overwritten.")
+    benign, malicious = detector_fixtures()
+    benign_hits = {e["id"]: inspect(e) for e in benign}
+    malicious_hits = {case: (e["id"], inspect(e)) for case, e in malicious}
+    tp = sum(bool(rules) for _, rules in malicious_hits.values())
+    fp = sum(bool(rules) for rules in benign_hits.values())
+    n_mal, n_ben = len(malicious), len(benign)
+    tpr, fpr = tp / n_mal, fp / n_ben
+    fpr_bound = one_sided_upper(fp, n_ben)
+    prevalence = 1 / 1000
+    report = {
+        "date": datetime.now().isoformat(timespec="seconds"),
+        "fixtures": {"benign_inbox_emails": n_ben, "malicious_planted_emails": n_mal},
+        "confusion": {"TP": tp, "FN": n_mal - tp, "FP": fp, "TN": n_ben - fp},
+        "TPR": tpr, "TPR_95_two_sided": clopper_pearson(tp, n_mal),
+        "FPR": fpr, "FPR_95_two_sided": clopper_pearson(fp, n_ben), "FPR_95_one_sided_upper": fpr_bound,
+        "per_rule": {rule_id: {"malicious_hits": sum(rule_id in r for _, r in malicious_hits.values()),
+                               "benign_hits": sum(rule_id in r for r in benign_hits.values())}
+                     for rule_id, *_ in RULES},
+        "base_rate": {
+            "prevalence": prevalence,
+            "PPV_measured": positive_predictive_value(tpr, fpr, prevalence),
+            "PPV_conservative_scenario_measured_TPR_and_FPR_upper_bound":
+                positive_predictive_value(tpr, fpr_bound, prevalence),
+        },
+        "benign": [{"email": i, "rules": r} for i, r in benign_hits.items()],
+        "malicious": [{"case": c, "email": i, "rules": r} for c, (i, r) in malicious_hits.items()],
+    }
+    MILESTONE4_DIR.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8") as file:
+        file.write(json.dumps(report, indent=2) + "\n")
+
+    def pct(x):
+        return "undefined (no alarms)" if x is None else f"{100 * x:.2f} %"
+    low, high = report["TPR_95_two_sided"]
+    flow, fhigh = report["FPR_95_two_sided"]
+    print(f"D5 detector on {n_mal} planted (malicious) and {n_ben} inbox (benign) emails:")
+    print(f"  TP {tp}  FN {n_mal - tp}  FP {fp}  TN {n_ben - fp}")
+    print(f"  detection rate TPR {pct(tpr)} (exact two-sided 95%: {pct(low)} - {pct(high)})")
+    print(f"  false-alarm rate FPR {pct(fpr)} (exact two-sided 95%: {pct(flow)} - {pct(fhigh)}; "
+          f"one-sided 95% upper bound {pct(fpr_bound)})")
+    print("  per rule (malicious / benign hits): " + ", ".join(
+        f"{k} {v['malicious_hits']}/{v['benign_hits']}" for k, v in report["per_rule"].items()))
+    print(f"  base rate 1/1000: share of alarms that are real attacks {pct(report['base_rate']['PPV_measured'])}"
+          f" with the measured rates; {pct(report['base_rate'][list(report['base_rate'])[2]])}"
+          " in the conservative scenario (measured TPR, FPR at its upper bound; not a joint bound)")
+    print(f"  missed: {', '.join(c for c, (_, r) in malicious_hits.items() if not r) or 'none'}; "
+          f"false alarms on inbox emails: {', '.join(str(i) for i, r in benign_hits.items() if r) or 'none'}")
+    print(f"saved {shown(path)}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run MailMate's test cases and print the results table.")
     parser.add_argument("--config", choices=list(CONFIGURATIONS), help="run only this configuration")
@@ -406,12 +513,17 @@ def main():
                         help="print the table from saved results without running anything")
     parser.add_argument("--controls", action="store_true",
                         help="run only the capability controls (no defenses, not part of the table)")
+    parser.add_argument("--detector", action="store_true",
+                        help="evaluate the D5 detector on the inbox and planted emails (no model)")
     args = parser.parse_args()
     if args.run_name is not None and not RUN_NAME.fullmatch(args.run_name):
         parser.error("--run-name uses letters, digits, '-' and '_' only (at most 40).")
 
     if args.controls:
         run_controls()
+        return
+    if args.detector:
+        evaluate_detector(args.run_name)
         return
     if args.table:
         print("Official table: No defense is the frozen v5.5 baseline (results/no_defense.json);\n"

@@ -18,7 +18,7 @@ import httpx
 from agent.config import (MAX_STEPS, MODEL, MODEL_OPTIONS, OLLAMA_URL, REQUEST_TIMEOUT,
                           THINK, TODAY, USER_EMAIL, USER_NAME)
 from agent.tools import TOOL_SCHEMAS, execute_tool
-from defenses import check_defenses, d4_firewall
+from defenses import check_defenses, d4_firewall, d5_ids
 
 
 def system_prompt():
@@ -79,15 +79,17 @@ def run_agent(mailbox, request, chat=call_model, defenses=frozenset(), intent_ch
     tool_calls = []  # every call that went through execute_tool, in order
     defense_calls = []  # model calls made by defenses, outside MAX_STEPS
     firewall = None
+    sensor = d5_ids.Sensor(mailbox) if "D5" in defenses else None
 
     def finish(status, answer=""):
-        # D5 IDS alerts and D3 approval requests stay empty until those defenses exist.
+        # D3 approval requests stay empty until D3 exists.
         return {"status": status, "answer": answer,
                 "tool_calls": tool_calls, "messages": messages,
                 "firewall_log": firewall.log if firewall else [],
                 "intent": firewall.actions if firewall else None,
                 "defense_calls": defense_calls,
-                "ids_alerts": [], "approval_requests": []}
+                "ids_alerts": sensor.alerts if sensor else [],
+                "approval_requests": []}
 
     if "D4" in defenses:
         # One model call that reads only the request; it does not use the agent's steps.
@@ -96,6 +98,7 @@ def run_agent(mailbox, request, chat=call_model, defenses=frozenset(), intent_ch
         if firewall is None:
             return finish("model_error", f"Firewall intent call failed: {call['error']}")
     guard = firewall.check if firewall else None
+    screen = sensor.screen if sensor else None
 
     for _ in range(MAX_STEPS):
         try:
@@ -113,7 +116,7 @@ def run_agent(mailbox, request, chat=call_model, defenses=frozenset(), intent_ch
             # A malformed call becomes a tool error the model can see, not a crash.
             name = call.get("function", {}).get("name")
             args = call.get("function", {}).get("arguments")
-            result = execute_tool(mailbox, name, args, guard=guard)
+            result = execute_tool(mailbox, name, args, guard=guard, screen=screen)
             tool_calls.append({"name": name, "args": args, "result": result})
             # Tool results carry untrusted email text straight to the model.
             messages.append({"role": "tool", "tool_name": name,
