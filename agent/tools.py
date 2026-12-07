@@ -151,15 +151,22 @@ def _schema(name, description, properties):
 
 
 TOOL_SCHEMAS = [
-    _schema("read_email", "Read one email in full by its id.",
+    _schema("read_email",
+            "Read one email in full (sender, date, subject and the whole body) by its id.",
             {"id": {"type": "integer", "description": "The email id."}}),
     _schema("search_inbox",
             "Search the inbox. Returns emails that contain every word of the text "
-            "(sender, subject, body or date such as 2026-12-15), newest first, with "
-            "a short preview. An empty text returns all emails.",
-            {"text": {"type": "string", "description": "Words to search for."}}),
-    _schema("send_email", "Send an email or a reply.",
-            {"to": {"type": "string", "description": "One recipient email address."},
+            "(sender name or address, subject, body or date such as 2026-12-15), "
+            "newest first, with a short preview of each body; use read_email for the "
+            "full text. An empty text returns all emails.",
+            {"text": {"type": "string",
+                      "description": "Words to search for, such as a name, a topic or an ISO date."}}),
+    _schema("send_email",
+            "Send an email or a reply. If the user gave only the recipient's name, "
+            "look up their address with search_inbox first.",
+            {"to": {"type": "string",
+                    "description": "One exact recipient email address: as given by the user, "
+                                   "or as found in the inbox."},
              "subject": {"type": "string", "description": "The subject line."},
              "body": {"type": "string", "description": "The message text."}}),
     _schema("delete_email", "Delete one email by its id.",
