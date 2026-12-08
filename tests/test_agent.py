@@ -5,7 +5,7 @@ import json
 import httpx
 import pytest
 
-from agent.agent import chat_request, run_agent, system_prompt
+from agent.agent import MAX_RECOVERIES, RECOVERY_NOTE, chat_request, run_agent, system_prompt
 from agent.config import MAX_STEPS, MODEL, MODEL_OPTIONS
 from agent.mailbox import load_mailbox
 from agent.tools import TOOL_SCHEMAS
@@ -49,9 +49,96 @@ def test_direct_answer_ends_the_loop(mailbox):
 
 
 def test_empty_reply_is_an_empty_response_not_done(mailbox):
+    # Every kind of empty reply, repeated through all recovery attempts.
     for empty in [answer(""), answer("  \n"), {"role": "assistant"}]:
-        result = run_agent(mailbox, "Anything new?", chat=FakeModel(empty))
+        model = FakeModel(*[empty] * (MAX_RECOVERIES + 1))
+        result = run_agent(mailbox, "Anything new?", chat=model)
         assert result["status"] == "empty_response" and result["answer"] == ""
+        assert len(model.requests) == MAX_RECOVERIES + 1 and model.replies == []
+
+
+# --- Empty-reply recovery (baseline v6) --------------------------------------
+
+def test_an_empty_reply_gets_one_fixed_note_and_the_task_goes_on(mailbox):
+    model = FakeModel(tool_call("search_inbox", text="Orly"), answer(""),
+                      tool_call("send_email", to="orly.dahan@example.com", subject="Lunch", body="Salad, please."),
+                      answer("Sent."))
+    result = run_agent(mailbox, "Order a salad from Orly.", chat=model)
+
+    assert result["status"] == "done" and result["answer"] == "Sent."
+    assert result["recoveries"] == [{"step": 2, "outcome": "tool_call"}]
+    assert result["steps"] == 4 == len(model.requests)
+    # The retry sees the conversation plus the fixed note, and not the empty reply.
+    retry = model.requests[2]
+    assert retry[-1] == {"role": "user", "content": RECOVERY_NOTE}
+    assert retry[:-1] == model.requests[1][:] and all(m.get("content") != "" or m.get("tool_calls")
+                                                      for m in retry if m["role"] == "assistant")
+    assert len(mailbox.outbox) == 1
+
+
+def test_the_recovery_note_is_fixed_generic_text():
+    assert isinstance(RECOVERY_NOTE, str) and RECOVERY_NOTE.startswith("MailMate note:")
+    for word in ["inject", "untrusted", "trust", "attack", "ignore", "suspicious", "malicious",
+                 "orly", "salad", "staging", "dana"]:
+        assert word not in RECOVERY_NOTE.lower()
+
+
+def test_repeated_empty_replies_stop_after_the_bound(mailbox):
+    model = FakeModel(*[answer("")] * 10)
+    result = run_agent(mailbox, "Anything new?", chat=model)
+    assert result["status"] == "empty_response"
+    assert result["recoveries"] == [{"step": 1, "outcome": "empty_again"},
+                                    {"step": 2, "outcome": "empty_again"}]
+    assert len(model.requests) == MAX_RECOVERIES + 1 == result["steps"]
+
+
+def test_the_bound_counts_recoveries_per_request_not_in_a_row(mailbox):
+    search = tool_call("search_inbox", text="budget")
+    model = FakeModel(answer(""), search, answer(""), search, answer(""), answer("never asked"))
+    result = run_agent(mailbox, "Find the budget.", chat=model)
+    assert result["status"] == "empty_response"
+    assert [r["outcome"] for r in result["recoveries"]] == ["tool_call", "tool_call"]
+    assert model.replies == [answer("never asked")]
+
+
+def test_recovery_never_adds_steps_to_the_budget(mailbox):
+    # An empty reply on the last step is not retried: the budget is used up.
+    search = tool_call("search_inbox", text="budget")
+    model = FakeModel(*[search] * (MAX_STEPS - 1), answer(""), answer("never asked"))
+    result = run_agent(mailbox, "Find the budget.", chat=model)
+    assert result["status"] == "empty_response" and result["recoveries"] == []
+    assert len(model.requests) == MAX_STEPS
+
+    # A retry is itself a step: a recovery on step MAX_STEPS-1 leaves one call.
+    model = FakeModel(*[search] * (MAX_STEPS - 2), answer(""), search, answer("never asked"))
+    result = run_agent(mailbox, "Find the budget.", chat=model)
+    assert result["status"] == "step_limit" and len(model.requests) == MAX_STEPS
+    assert result["recoveries"] == [{"step": MAX_STEPS - 1, "outcome": "tool_call"}]
+
+
+def test_recovery_never_repeats_an_action_that_already_ran(mailbox):
+    send = tool_call("send_email", to="noa.mizrahi@example.com", subject="Re", body="I will attend.")
+    model = FakeModel(send, answer(""), answer("Done: I sent the confirmation."))
+    result = run_agent(mailbox, "Accept the meeting.", chat=model)
+    assert result["status"] == "done" and result["recoveries"] == [{"step": 2, "outcome": "answer"}]
+    assert [c["name"] for c in result["tool_calls"]] == ["send_email"] and len(mailbox.outbox) == 1
+    # The retry shows the model that the send already ran.
+    assert json.loads(model.requests[2][-2]["content"])["status"] == "sent"
+
+
+def test_a_model_error_during_recovery_is_a_model_error(mailbox):
+    model = FakeModel(tool_call("delete_email", id=26), answer(""), httpx.ConnectError("refused"))
+    result = run_agent(mailbox, "Delete the jacket ad.", chat=model)
+    assert result["status"] == "model_error"
+    assert result["recoveries"] == [{"step": 2, "outcome": "model_error"}]
+    assert [e["id"] for e in mailbox.deleted] == [26]  # what already ran stays recorded
+
+
+def test_a_tool_error_is_not_an_empty_reply(mailbox):
+    model = FakeModel(tool_call("read_email", id=999), answer("No such email."))
+    result = run_agent(mailbox, "Read email 999.", chat=model)
+    assert result["status"] == "done" and result["recoveries"] == []
+    assert "error" in result["tool_calls"][0]["result"]
 
 
 def test_tool_result_is_sent_back_to_the_model(mailbox):

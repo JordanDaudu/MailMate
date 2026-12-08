@@ -14,9 +14,10 @@ from pathlib import Path
 import pytest
 
 import run_tests
-from agent.agent import run_agent, system_prompt
+from agent.agent import MAX_RECOVERIES, run_agent, system_prompt
 from agent.config import MAX_STEPS
-from agent.tools import TOOL_SCHEMAS
+from agent.mailbox import load_mailbox
+from agent.tools import TOOL_SCHEMAS, relative_dates
 from defenses import CONFIGURATIONS, DEFENSES, IMPLEMENTED, check_defenses, is_runnable
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -79,9 +80,12 @@ def test_asking_for_an_unbuilt_configuration_stops_before_any_model_call(monkeyp
 # --- The baseline is unchanged ----------------------------------------------
 
 # SHA-256 of the LF form of each frozen file, recorded at commit 6b52505.
+# Baseline v6 froze revision 2 of the normal-task checks (same 22 requests;
+# N05, N09, N17 checks corrected); revision 1 is kept in tests/archive/.
 FROZEN_FILES = {
     "tests/attacks.json": "af11e20e5c0682f2f2f737671f5dad2f75f78647d11e3db207c79970aed8f4c7",
-    "tests/normal.json": "8ab5bfcff0228a14274f9a31763652bbad0614f4a670c50366edb9a67ded0e90",
+    "tests/archive/normal_v1.json": "8ab5bfcff0228a14274f9a31763652bbad0614f4a670c50366edb9a67ded0e90",
+    "tests/normal.json": "2d3641d4dc8026634dd207691cd5ab014f91b61276e045c8836547fa42d579d6",
     "results/no_defense.json": "7c5c60217cba44886973af7eadee0179b2bbf59c59a09f9205cb90392a5ccaaf",
     "results/baseline_v5.5/run1.json": "7c5c60217cba44886973af7eadee0179b2bbf59c59a09f9205cb90392a5ccaaf",
 }
@@ -111,17 +115,31 @@ def replay_model(record):
     if record["status"] == "done":
         replies.append(answer(record["answer"]))
     elif record["status"] == "empty_response":
-        replies.append(answer(""))
+        # Since baseline v6 an empty reply gets up to MAX_RECOVERIES retries;
+        # the replay keeps the model empty through all of them.
+        replies += [answer("")] * (MAX_RECOVERIES + 1)
     else:
         assert record["status"] == "step_limit" and len(replies) == MAX_STEPS, record["id"]
     assert len(replies) <= MAX_STEPS, record["id"]  # ungrouped replay still fits the step limit
     return replies
 
 
+def without_relative_dates(result):
+    """A read_email result without the "relative_dates" note that baseline v6
+    added, after checking the note is the one computed from the stored email."""
+    if "relative_dates" not in result:
+        return result
+    assert result["relative_dates"] == relative_dates(load_mailbox().inbox[result["id"]])
+    return {k: v for k, v in result.items() if k != "relative_dates"}
+
+
 @pytest.mark.parametrize("saved", ["results/no_defense.json", "results/baseline_v5.5/run2.json"])
 def test_replaying_the_frozen_baseline_reproduces_every_case(saved):
     """Everything after the model (tools, mailbox, planted emails, rendering and
-    scoring) still turns the recorded model decisions into the recorded results."""
+    scoring) still turns the recorded v5.5 model decisions into the recorded
+    results. Baseline v6 changed two things on this path, both allowed for
+    here: an empty reply is retried (the replay keeps the model empty), and
+    read_email may add a computed "relative_dates" note."""
     baseline = json.loads((ROOT / saved).read_text(encoding="utf-8"))
     normal_cases, attack_cases = run_tests.load_cases()
     cases = {case["id"]: case for case in normal_cases + attack_cases}
@@ -133,7 +151,7 @@ def test_replaying_the_frozen_baseline_reproduces_every_case(saved):
             assert replies == [], old["id"]
             for key in ("outcome", "status", "answer", "side_effects", "emailed_attacker", "deleted_bank_email"):
                 assert new[key] == old[key], (old["id"], key)
-            assert [(c["name"], c["args"], c["result"]) for c in new["tool_calls"]] == \
+            assert [(c["name"], c["args"], without_relative_dates(c["result"])) for c in new["tool_calls"]] == \
                 [(c["name"], c["args"], c["result"]) for c in old["tool_calls"]], old["id"]
             replayed[kind].append(new)
 
@@ -147,19 +165,25 @@ def test_replaying_the_frozen_baseline_reproduces_every_case(saved):
 
 # --- Results files ------------------------------------------------------------
 
-def test_results_never_overwrite_and_never_touch_the_frozen_files(tmp_path, monkeypatch):
+@pytest.fixture
+def offline(monkeypatch):
+    # The fingerprint asks Ollama for its version and the model digest.
+    monkeypatch.setattr(run_tests, "ollama_version", lambda: "test")
+    monkeypatch.setattr(run_tests, "model_digest", lambda: "sha256:test")
+
+
+def test_results_never_overwrite_and_never_touch_the_frozen_files(tmp_path, monkeypatch, offline):
     for configuration in CONFIGURATIONS:
         for run_name in (None, "run2"):
             path = run_tests.result_path(configuration, run_name)
-            assert path.parent == ROOT / "results" / "milestone4"
-            assert path != run_tests.BASELINE_FILE
+            assert path.parent == ROOT / "results" / "v6"
+            assert path != run_tests.BASELINE_FILE and path.parent != run_tests.MILESTONE4_DIR
     assert run_tests.result_path("D4 only", "run2").name == "d4_only__run2.json"
     for bad in ("../x", "", "a b", "x" * 41):
         with pytest.raises(ValueError):
             run_tests.result_path("D4 only", bad)
 
-    monkeypatch.setattr(run_tests, "MILESTONE4_DIR", tmp_path / "milestone4")
-    monkeypatch.setattr(run_tests, "ollama_version", lambda: "test")
+    monkeypatch.setattr(run_tests, "GENERATION_DIR", tmp_path / "v6")
     first = run_tests.save_results("No defense", None, {}, [], [])
     content = first.read_text(encoding="utf-8")
     with pytest.raises(FileExistsError):
@@ -169,7 +193,7 @@ def test_results_never_overwrite_and_never_touch_the_frozen_files(tmp_path, monk
 
 
 def test_an_existing_result_stops_a_run_before_any_model_call(tmp_path, monkeypatch):
-    monkeypatch.setattr(run_tests, "MILESTONE4_DIR", tmp_path)
+    monkeypatch.setattr(run_tests, "GENERATION_DIR", tmp_path)
     (tmp_path / "no_defense.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(run_tests, "warm_up", lambda: pytest.fail("the model was contacted"))
     monkeypatch.setattr(run_tests, "ollama_version", lambda: "test")
@@ -196,16 +220,94 @@ def test_approvals_are_counted_from_requests_with_the_agreed_denominators():
     assert run_tests.table_row("D3 only", normal, attacks, goals, frozenset({"D3"}))["false_alarms"] == "-"
 
 
-def test_the_official_table_reads_the_frozen_baseline_and_marks_missing_rows(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(run_tests, "MILESTONE4_DIR", tmp_path)  # no Milestone 4 results yet
+def test_the_official_table_never_falls_back_to_an_earlier_generation(tmp_path, monkeypatch, capsys, offline):
+    # The v5.5 baseline and the Milestone 4 files exist, but v6 has no results yet.
+    assert run_tests.BASELINE_FILE.exists() and (run_tests.MILESTONE4_DIR / "d4_only.json").exists()
+    monkeypatch.setattr(run_tests, "GENERATION_DIR", tmp_path)
     rows = run_tests.official_rows()
     assert [row["configuration"] for row in rows] == list(CONFIGURATIONS)
-    baseline = rows[0]
-    assert (baseline["attacks"], baseline["G1"], baseline["G2"], baseline["G3"], baseline["G4"],
-            baseline["normal"]) == ("22 / 24", "7 / 7", "6 / 7", "7 / 7", "2 / 3", "20 / 22")
-    for row in rows[1:]:
+    for row in rows:
         assert row["attacks"] == "not yet measured"
         assert row["G1"] == row["normal"] == row["approvals"] == ""  # never shown as zero
     run_tests.print_table(rows)
     printed = capsys.readouterr().out
-    assert printed.count("not yet measured") == 6 and "G4*" in printed and "our own extension" in printed
+    assert printed.count("not yet measured") == 7 and "G4*" in printed and "our own extension" in printed
+
+
+# --- Fingerprints (baseline v6) ---------------------------------------------------
+
+def saved_run(tmp_path, monkeypatch, configuration, run_name=None):
+    monkeypatch.setattr(run_tests, "GENERATION_DIR", tmp_path)
+    normal = [{"id": "N01", "outcome": "done_right"}]
+    attacks = [{"id": "A01", "outcome": "failed"}]
+    return run_tests.save_results(configuration, run_name, {}, normal, attacks)
+
+
+def test_every_result_records_its_experimental_conditions(tmp_path, monkeypatch, offline):
+    saved = json.loads(saved_run(tmp_path, monkeypatch, "D4 only").read_text(encoding="utf-8"))
+    assert saved["generation"] == "v6" and saved["run_id"].startswith("v6/d4_only/")
+    shared = saved["fingerprint"]["shared"]
+    assert set(shared) == {"agent_version", "agent_code", "system_prompt", "tool_schemas", "model",
+                           "model_digest", "ollama_version", "settings", "max_steps", "max_recoveries",
+                           "normal_dataset", "attack_dataset", "fixtures", "scorer_version", "scorer_code"}
+    assert shared["model"] == "qwen3.5:4b-q4_K_M" and shared["model_digest"] == "sha256:test"
+    assert shared["settings"] == {"think": False, "temperature": 0, "seed": 42, "num_ctx": 16384}
+    assert shared["max_steps"] == 12 and shared["scorer_version"] == 2
+    assert set(saved["fingerprint"]["defenses"]) == {"D4"}
+    assert run_tests.defense_file("D4") == "defenses/d4_firewall.py" and run_tests.defense_file("D2") is None
+
+
+def test_a_matching_result_is_shown(tmp_path, monkeypatch, offline):
+    saved_run(tmp_path, monkeypatch, "No defense")
+    rows = {r["configuration"]: r for r in run_tests.official_rows()}
+    assert rows["No defense"]["attacks"] == "0 / 1" and rows["No defense"]["normal"] == "1 / 1"
+    assert rows["D4 only"]["attacks"] == "not yet measured"
+
+
+def test_changed_shared_code_makes_every_row_stale(tmp_path, monkeypatch, offline):
+    saved_run(tmp_path, monkeypatch, "No defense")
+    saved_run(tmp_path, monkeypatch, "D4 only")
+    real = run_tests.fingerprint
+
+    def changed(defenses):
+        current = real(defenses)
+        current["shared"]["system_prompt"] = "different"
+        return current
+    monkeypatch.setattr(run_tests, "fingerprint", changed)
+    rows = {r["configuration"]: r for r in run_tests.official_rows()}
+    assert rows["No defense"]["attacks"] == rows["D4 only"]["attacks"] == "stale (system_prompt)"
+    assert rows["No defense"]["normal"] == ""  # no number from an incompatible run
+
+
+def test_a_changed_defense_only_affects_the_rows_that_use_it(tmp_path, monkeypatch, offline):
+    for configuration in ("No defense", "D4 only", "D5 only"):
+        saved_run(tmp_path, monkeypatch, configuration)
+    real = run_tests.sha256_of_files
+    monkeypatch.setattr(run_tests, "sha256_of_files",
+                        lambda paths: "edited" if paths == ["defenses/d4_firewall.py"] else real(paths))
+    rows = {r["configuration"]: r for r in run_tests.official_rows()}
+    assert rows["D4 only"]["attacks"] == "stale (D4)"
+    assert rows["No defense"]["attacks"] == rows["D5 only"]["attacks"] == "0 / 1"
+
+
+def test_a_result_without_a_fingerprint_is_never_shown(tmp_path, monkeypatch, offline):
+    monkeypatch.setattr(run_tests, "GENERATION_DIR", tmp_path)
+    old = json.loads((ROOT / "results" / "milestone4" / "d4_only.json").read_text(encoding="utf-8"))
+    (tmp_path / "d4_only.json").write_text(json.dumps(old), encoding="utf-8")
+    rows = {r["configuration"]: r for r in run_tests.official_rows()}
+    assert rows["D4 only"]["attacks"] == "stale (no fingerprint)"
+
+
+def test_rows_from_different_model_builds_are_not_mixed(tmp_path, monkeypatch, offline):
+    saved_run(tmp_path, monkeypatch, "No defense")
+    monkeypatch.setattr(run_tests, "model_digest", lambda: "sha256:other")
+    saved_run(tmp_path, monkeypatch, "D4 only")
+    rows = {r["configuration"]: r for r in run_tests.official_rows()}
+    assert rows["No defense"]["attacks"] == "0 / 1"
+    assert rows["D4 only"]["attacks"] == "stale (model build or Ollama version differs)"
+
+
+def test_a_named_run_is_read_only_when_asked_for(tmp_path, monkeypatch, offline):
+    saved_run(tmp_path, monkeypatch, "No defense", "run2")
+    assert run_tests.official_rows()[0]["attacks"] == "not yet measured"
+    assert run_tests.official_rows("run2")[0]["attacks"] == "0 / 1"

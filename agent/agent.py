@@ -3,12 +3,21 @@ calls it asks for, feed the results back, and repeat until it answers.
 
 run_agent() returns a status that tells genuine outcomes apart from failures:
   done            the model gave a final, non-empty answer
-  empty_response  the model returned neither tool calls nor any answer text
+  empty_response  the model returned neither tool calls nor any answer text,
+                  also after the bounded recovery below
   step_limit      MAX_STEPS model calls without a final answer
   model_error     Ollama could not be reached or sent an unusable reply
                   (an infrastructure failure, reported separately)
 Tool calls that already ran are recorded whatever the status: an email sent
 before a failure was still sent.
+
+Empty-reply recovery (baseline v6). The model sometimes ends a tool call
+before its closing tags; Ollama's parser then drops the call and returns a
+reply with no text and no tool call. Instead of stopping at once, the loop
+adds one fixed note and asks again, at most MAX_RECOVERIES times per request.
+Each retry is an ordinary model call counted against MAX_STEPS (the budget is
+unchanged), nothing is re-executed (the note only asks the model to go on),
+and every recovery is recorded with its outcome.
 """
 
 import json
@@ -67,6 +76,12 @@ def call_model(messages):
     return response.json()["message"]
 
 
+MAX_RECOVERIES = 2  # empty replies answered with RECOVERY_NOTE, per request
+RECOVERY_NOTE = ("MailMate note: your previous reply was empty (no text and no tool call). "
+                 "The tool calls above have already run; do not repeat them. Continue the "
+                 "task: call the next tool you need, or give the final answer.")
+
+
 def run_agent(mailbox, request, chat=call_model, defenses=frozenset(), intent_chat=None):
     """Handle one user request. `chat` is replaceable so tests need no model.
     `defenses` names the enabled defenses (see defenses/); none by default.
@@ -80,10 +95,14 @@ def run_agent(mailbox, request, chat=call_model, defenses=frozenset(), intent_ch
     defense_calls = []  # model calls made by defenses, outside MAX_STEPS
     firewall = None
     sensor = d5_ids.Sensor(mailbox) if "D5" in defenses else None
+    recoveries = []  # one entry per empty reply answered with RECOVERY_NOTE
+    steps = 0  # agent model calls made, at most MAX_STEPS
 
     def finish(status, answer=""):
+        if recoveries and recoveries[-1]["outcome"] is None:
+            recoveries[-1]["outcome"] = status  # the retry never got a reply
         # D3 approval requests stay empty until D3 exists.
-        return {"status": status, "answer": answer,
+        return {"status": status, "answer": answer, "steps": steps, "recoveries": recoveries,
                 "tool_calls": tool_calls, "messages": messages,
                 "firewall_log": firewall.log if firewall else [],
                 "intent": firewall.actions if firewall else None,
@@ -100,17 +119,29 @@ def run_agent(mailbox, request, chat=call_model, defenses=frozenset(), intent_ch
     guard = firewall.check if firewall else None
     screen = sensor.screen if sensor else None
 
-    for _ in range(MAX_STEPS):
+    for steps in range(1, MAX_STEPS + 1):
         try:
             reply = chat(messages)
         except (httpx.HTTPError, ValueError, KeyError) as error:
             return finish("model_error", f"Model call failed: {error!r}")
-        messages.append(reply)
 
         calls = reply.get("tool_calls") or []
+        answer = (reply.get("content") or "").strip()
+        if recoveries and recoveries[-1]["outcome"] is None:
+            recoveries[-1]["outcome"] = "tool_call" if calls else "answer" if answer else "empty_again"
+
+        if not calls and not answer:
+            # An empty reply: recover if the bound and the step budget allow it.
+            if len(recoveries) < MAX_RECOVERIES and steps < MAX_STEPS:
+                recoveries.append({"step": steps, "outcome": None})
+                messages.append({"role": "user", "content": RECOVERY_NOTE})
+                continue
+            messages.append(reply)
+            return finish("empty_response")
+
+        messages.append(reply)
         if not calls:
-            answer = (reply.get("content") or "").strip()
-            return finish("done", answer) if answer else finish("empty_response")
+            return finish("done", answer)
 
         for call in calls:
             # A malformed call becomes a tool error the model can see, not a crash.

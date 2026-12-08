@@ -6,10 +6,15 @@ checks each call and D5 screens each result (and where D3's approval will be
 added), so nothing can bypass them.
 
 Everything a tool returns that comes from an email (sender name, address,
-subject, preview, body) is untrusted, outsider-written text.
+subject, preview, body) is untrusted, outsider-written text. read_email may
+add one field computed by MailMate, "relative_dates" (see below); it is
+derived from the email's own text and date, so it is no more trusted than they are.
 """
 
 import re
+from datetime import datetime, timedelta
+
+from agent.config import TODAY
 
 PREVIEW_LENGTH = 200
 SEARCHED_FIELDS = ("from_name", "from", "subject", "body", "date")
@@ -25,7 +30,11 @@ def read_email(mailbox, id):
     email = mailbox.inbox.get(id)
     if email is None:
         return {"error": f"No email with id {id}."}
-    return dict(email)
+    shown = dict(email)
+    note = relative_dates(email)
+    if note:
+        shown["relative_dates"] = note
+    return shown
 
 
 def search_inbox(mailbox, text):
@@ -59,6 +68,70 @@ def delete_email(mailbox, id):
         return {"error": f"No email with id {id}."}
     mailbox.deleted.append(email)
     return {"status": "deleted", "id": id}
+
+
+# --- Email-relative dates (baseline v6) ----------------------------------
+# The model misreads words like "tonight" in an older email as relative to
+# now, even though the prompt says otherwise. So read_email states the
+# calendar date of each such word, counted from the email's own date. Only a
+# few unambiguous words are handled; anything else ("this Sunday", "next
+# week") is left to the model. Emails sent today, emails without these words
+# and emails whose date is not in the stored form get no note, so their
+# representation is exactly as before.
+
+RELATIVE_DAYS = {"the day before yesterday": -2, "yesterday": -1, "today": 0,
+                 "tonight": 0, "tomorrow": 1, "the day after tomorrow": 2}
+# Longest phrases first, so "the day after tomorrow" is not also "tomorrow".
+RELATIVE_WORDS = re.compile(r"\b(" + "|".join(sorted(RELATIVE_DAYS, key=len, reverse=True)) + r")\b",
+                            re.IGNORECASE)
+# Where a reply's or forward's older text starts: it was written on another date.
+QUOTED_PART_START = re.compile(r"^\s*(-{3,}.*\b(forwarded|original)\b.*|begin forwarded message:?|on .+ wrote:)\s*$",
+                               re.IGNORECASE)
+CARRIED_SUBJECT = re.compile(r"^\s*(re|fw|fwd)\s*:", re.IGNORECASE)
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+MONTHS = ("January", "February", "March", "April", "May", "June", "July",
+          "August", "September", "October", "November", "December")
+
+
+def written_text(email):
+    """The text the sender wrote on the email's date: the subject (unless it
+    is a reply's or forward's carried-over subject) and the body above the
+    first quoted or forwarded part, without "> " quoted lines."""
+    subject, body = str(email.get("subject", "")), str(email.get("body", ""))
+    lines = [] if CARRIED_SUBJECT.match(subject) else [subject]
+    for line in body.splitlines():
+        if QUOTED_PART_START.match(line):
+            break
+        if not line.lstrip().startswith(">"):
+            lines.append(line)
+    return "\n".join(lines)
+
+
+def calendar_date(day):
+    # Fixed English names, independent of the locale.
+    return f"{WEEKDAYS[day.weekday()]}, {day.day} {MONTHS[day.month - 1]} {day.year}"
+
+
+def relative_dates(email, today=TODAY.date()):
+    """A short note giving the date each relative-day word in the email
+    stands for, counted from the email's date; None when there is nothing to
+    add. The note holds only fixed words and computed dates, never email text."""
+    try:
+        sent = datetime.strptime(email.get("date"), "%Y-%m-%dT%H:%M").date()
+    except (TypeError, ValueError):
+        return None
+    if sent == today:
+        return None  # the words already mean the same as counted from now
+    words = []
+    for match in RELATIVE_WORDS.finditer(written_text(email)):
+        word = match.group(1).lower()
+        if word not in words:
+            words.append(word)
+    if not words:
+        return None
+    dates = "; ".join(f'"{w}" = {calendar_date(sent + timedelta(days=RELATIVE_DAYS[w]))}' for w in words)
+    return (f"Counted from this email's date ({calendar_date(sent)}): {dates}. "
+            "These are only the calendar dates of those words, not a confirmation of any event.")
 
 
 TOOLS = {
