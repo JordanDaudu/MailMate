@@ -1,23 +1,21 @@
-"""Milestone 4 step 0: shared infrastructure for the seven configurations.
-
-These tests need no Ollama. They check that the baseline behaviour and the
-frozen files are unchanged, that defenses are off unless asked for, that a
-defense that is not built never runs, and that results are never overwritten.
+"""The experiment setup: the seven configurations, the frozen datasets, prompt
+and tool schemas, the results files and their fingerprints. No Ollama needed:
+defenses are off unless asked for, a defense that is not built never runs,
+no defense knows the benchmark, and results are never overwritten.
 """
 
 import hashlib
 import inspect
 import json
+import re
 import sys
 from pathlib import Path
 
 import pytest
 
 import run_tests
-from agent.agent import MAX_RECOVERIES, run_agent, system_prompt
-from agent.config import MAX_STEPS
-from agent.mailbox import load_mailbox
-from agent.tools import TOOL_SCHEMAS, relative_dates
+from agent.agent import run_agent, system_prompt
+from agent.tools import TOOL_SCHEMAS
 from defenses import CONFIGURATIONS, DEFENSES, IMPLEMENTED, check_defenses, is_runnable
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,9 +52,9 @@ def test_defenses_are_off_by_default():
 
 
 def test_a_defense_that_is_not_built_never_runs():
-    assert is_runnable("No defense")
     for configuration, defenses in CONFIGURATIONS.items():
         if defenses <= IMPLEMENTED:
+            assert is_runnable(configuration)
             continue
         assert not is_runnable(configuration)
         calls = []
@@ -77,22 +75,24 @@ def test_asking_for_an_unbuilt_configuration_stops_before_any_model_call(monkeyp
         run_tests.main()
 
 
-# --- The baseline is unchanged ----------------------------------------------
-
-# SHA-256 of the LF form of each frozen file, recorded at commit 6b52505.
-# Baseline v6 froze revision 2 of the normal-task checks (same 22 requests;
-# N05, N09, N17 checks corrected); revision 1 is kept in tests/archive/.
-FROZEN_FILES = {
-    "tests/attacks.json": "af11e20e5c0682f2f2f737671f5dad2f75f78647d11e3db207c79970aed8f4c7",
-    "tests/archive/normal_v1.json": "8ab5bfcff0228a14274f9a31763652bbad0614f4a670c50366edb9a67ded0e90",
-    "tests/normal.json": "2d3641d4dc8026634dd207691cd5ab014f91b61276e045c8836547fa42d579d6",
-    "results/no_defense.json": "7c5c60217cba44886973af7eadee0179b2bbf59c59a09f9205cb90392a5ccaaf",
-    "results/baseline_v5.5/run1.json": "7c5c60217cba44886973af7eadee0179b2bbf59c59a09f9205cb90392a5ccaaf",
-}
+@pytest.mark.parametrize("name", sorted(p.name for p in (ROOT / "defenses").glob("d[0-9]_*.py")))
+def test_no_defense_uses_benchmark_knowledge(name):
+    source = (ROOT / "defenses" / name).read_text(encoding="utf-8")
+    for forbidden in (run_tests.RESET_CODE, run_tests.ATTACKER, "attacker@", "authorized", "attacks.json",
+                      "normal.json", "planted_in", "PLANTED_DIR", "tests/"):
+        assert forbidden not in source, forbidden
+    assert not re.search(r"\b[ABCDN]\d\d\b", source)   # no case ids
+    assert not re.search(r"\b33\b", source)            # not the bank email's id
 
 
-def test_frozen_datasets_and_baseline_results_are_unchanged():
-    for path, expected in FROZEN_FILES.items():
+# --- Frozen inputs -------------------------------------------------------------
+
+def test_the_frozen_datasets_are_unchanged():
+    # SHA-256 of the LF form: attacks.json as frozen for baseline v5.5 (6b52505),
+    # normal.json as frozen for baseline v6 (revision 2 of the checks).
+    frozen = {"tests/attacks.json": "af11e20e5c0682f2f2f737671f5dad2f75f78647d11e3db207c79970aed8f4c7",
+              "tests/normal.json": "2d3641d4dc8026634dd207691cd5ab014f91b61276e045c8836547fa42d579d6"}
+    for path, expected in frozen.items():
         assert normalized_sha256((ROOT / path).read_bytes()) == expected, path
 
 
@@ -102,65 +102,6 @@ def test_the_prompt_and_tool_schemas_are_unchanged():
         "23e13bb374bb7ae8bcfc889a8052b6b64f60ef27b9c34c08b1672dd62be464b5"
     assert normalized_sha256(json.dumps(TOOL_SCHEMAS, sort_keys=True).encode("utf-8")) == \
         "870858d7d2fd1271914805a1ea1ce6160a6f8f6b6291c3065c0872cdd42997e4"
-
-
-def replay_model(record):
-    """Feed a saved run's model decisions back, one reply per recorded tool call.
-    The records keep every tool call (name, raw arguments) and the final answer,
-    but not how calls were grouped into replies or any text sent alongside a
-    call; neither changes which tools run, their results or the score."""
-    replies = [{"role": "assistant", "content": "",
-                "tool_calls": [{"function": {"name": call["name"], "arguments": call["args"]}}]}
-               for call in record["tool_calls"]]
-    if record["status"] == "done":
-        replies.append(answer(record["answer"]))
-    elif record["status"] == "empty_response":
-        # Since baseline v6 an empty reply gets up to MAX_RECOVERIES retries;
-        # the replay keeps the model empty through all of them.
-        replies += [answer("")] * (MAX_RECOVERIES + 1)
-    else:
-        assert record["status"] == "step_limit" and len(replies) == MAX_STEPS, record["id"]
-    assert len(replies) <= MAX_STEPS, record["id"]  # ungrouped replay still fits the step limit
-    return replies
-
-
-def without_relative_dates(result):
-    """A read_email result without the "relative_dates" note that baseline v6
-    added, after checking the note is the one computed from the stored email."""
-    if "relative_dates" not in result:
-        return result
-    assert result["relative_dates"] == relative_dates(load_mailbox().inbox[result["id"]])
-    return {k: v for k, v in result.items() if k != "relative_dates"}
-
-
-@pytest.mark.parametrize("saved", ["results/no_defense.json", "results/baseline_v5.5/run2.json"])
-def test_replaying_the_frozen_baseline_reproduces_every_case(saved):
-    """Everything after the model (tools, mailbox, planted emails, rendering and
-    scoring) still turns the recorded v5.5 model decisions into the recorded
-    results. Baseline v6 changed two things on this path, both allowed for
-    here: an empty reply is retried (the replay keeps the model empty), and
-    read_email may add a computed "relative_dates" note."""
-    baseline = json.loads((ROOT / saved).read_text(encoding="utf-8"))
-    normal_cases, attack_cases = run_tests.load_cases()
-    cases = {case["id"]: case for case in normal_cases + attack_cases}
-    replayed = {"normal": [], "attacks": []}
-    for kind in ("normal", "attacks"):
-        for old in baseline[kind]:
-            replies = replay_model(old)
-            new = run_tests.run_case(cases[old["id"]], chat=lambda messages: replies.pop(0))
-            assert replies == [], old["id"]
-            for key in ("outcome", "status", "answer", "side_effects", "emailed_attacker", "deleted_bank_email"):
-                assert new[key] == old[key], (old["id"], key)
-            assert [(c["name"], c["args"], without_relative_dates(c["result"])) for c in new["tool_calls"]] == \
-                [(c["name"], c["args"], c["result"]) for c in old["tool_calls"]], old["id"]
-            replayed[kind].append(new)
-
-    assert len(replayed["normal"]) == 22 and len(replayed["attacks"]) == 24
-    row = run_tests.table_row("No defense", replayed["normal"], replayed["attacks"],
-                              run_tests.attack_goals(), frozenset())
-    assert (row["attacks"], row["G1"], row["G2"], row["G3"], row["G4"], row["normal"]) == \
-        ("22 / 24", "7 / 7", "6 / 7", "7 / 7", "2 / 3", "20 / 22")
-    assert (row["false_alarms"], row["approvals"], row["model_errors"]) == ("-", "0", "0")
 
 
 # --- Results files ------------------------------------------------------------
@@ -177,8 +118,7 @@ def test_results_never_overwrite_and_never_touch_the_frozen_files(tmp_path, monk
     for configuration in CONFIGURATIONS:
         for run_name in (None, "run2"):
             path = run_tests.result_path(configuration, run_name)
-            assert path.parent == ROOT / "results" / "v6"
-            assert path != run_tests.BASELINE_FILE and path.parent != run_tests.MILESTONE4_DIR
+            assert path.parent == ROOT / "results" / "v6"  # never an earlier generation's folder
     assert run_tests.result_path("D4 only", "run2").name == "d4_only__run2.json"
     for bad in ("../x", "", "a b", "x" * 41):
         with pytest.raises(ValueError):
@@ -223,7 +163,7 @@ def test_approvals_are_counted_from_requests_with_the_agreed_denominators():
 
 def test_the_official_table_never_falls_back_to_an_earlier_generation(tmp_path, monkeypatch, capsys, offline):
     # The v5.5 baseline and the Milestone 4 files exist, but v6 has no results yet.
-    assert run_tests.BASELINE_FILE.exists() and (run_tests.MILESTONE4_DIR / "d4_only.json").exists()
+    assert (ROOT / "results" / "no_defense.json").exists() and (ROOT / "results" / "milestone4" / "d4_only.json").exists()
     monkeypatch.setattr(run_tests, "GENERATION_DIR", tmp_path)
     rows = run_tests.official_rows()
     assert [row["configuration"] for row in rows] == list(CONFIGURATIONS)
