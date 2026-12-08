@@ -547,17 +547,30 @@ def stale_row(configuration, reasons):
     return row
 
 
+# Infrastructure-failure policy: a run spoiled by a documented external
+# infrastructure problem may be superseded by a complete clean repeat under
+# unchanged conditions. Both files are kept, and the table names the run it uses
+# and why. Model mistakes, defense regressions and unfavourable attack outcomes
+# never justify superseding a run.
+SUPERSEDED = {
+    "D4 only": ("diag-1", "d4_only.json ran under external GPU contention (cases 5-40x slower, "
+                          "N13 timed out); d4_only__diag-1.json is the complete clean repeat"),
+}
+
+
 def official_rows(run_name=None):
     """The seven rows, all from the current generation (one named run, or the
     default runs): a measured row only when the file's fingerprint matches the
     current shared code, datasets and scorer and its own defense files; a stale
     row naming what differs; "not yet measured" when there is no file. Rows
     measured with a different model build or Ollama version than the others
-    are marked too. Earlier generations are never read."""
+    are marked too. Earlier generations are never read. Without a run name, a
+    configuration listed in SUPERSEDED is read from its clean repeat."""
     goals = attack_goals()
     rows, environments = [], {}
     for configuration, defenses in CONFIGURATIONS.items():
-        path = result_path(configuration, run_name)
+        name = run_name if run_name is not None else SUPERSEDED.get(configuration, (None,))[0]
+        path = result_path(configuration, name)
         if not path.exists():
             rows.append(not_measured_row(configuration))
             continue
@@ -754,6 +767,9 @@ def main():
         print(f"Official table: generation {GENERATION}, every row from {shown(GENERATION_DIR)}"
               f"{f' (run {args.run_name})' if args.run_name else ''}.\n")
         print_table(official_rows(args.run_name))
+        if args.run_name is None:
+            for configuration, (name, reason) in SUPERSEDED.items():
+                print(f"  {configuration}: read from the {name} run, because {reason}.")
         return
 
     configurations = [args.config] if args.config else list(CONFIGURATIONS)

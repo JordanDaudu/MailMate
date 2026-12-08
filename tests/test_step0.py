@@ -170,6 +170,7 @@ def offline(monkeypatch):
     # The fingerprint asks Ollama for its version and the model digest.
     monkeypatch.setattr(run_tests, "ollama_version", lambda: "test")
     monkeypatch.setattr(run_tests, "model_digest", lambda: "sha256:test")
+    monkeypatch.setattr(run_tests, "SUPERSEDED", {})  # the real list names real runs
 
 
 def test_results_never_overwrite_and_never_touch_the_frozen_files(tmp_path, monkeypatch, offline):

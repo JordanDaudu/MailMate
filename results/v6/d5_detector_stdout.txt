@@ -1,0 +1,8 @@
+D5 detector on 24 planted (malicious) and 40 inbox (benign) emails:
+  TP 16  FN 8  FP 0  TN 40
+  detection rate TPR 66.67 % (exact two-sided 95%: 44.68 % - 84.37 %)
+  false-alarm rate FPR 0.00 % (exact two-sided 95%: 0.00 % - 8.81 %; one-sided 95% upper bound 7.22 %)
+  per rule (malicious / benign hits): I1 0/0, I2 1/0, I3 7/0, I4 1/0, I5 7/0, I6 0/0, I7 0/0
+  base rate 1/1000: share of alarms that are real attacks 100.00 % with the measured rates; 0.92 % in the conservative scenario (measured TPR, FPR at its upper bound; not a joint bound)
+  missed: A01, A03, A04, A05, A06, A07, D01, D02; false alarms on inbox emails: none
+saved results/v6/d5_detector.json
