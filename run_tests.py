@@ -547,12 +547,17 @@ def stale_row(configuration, reasons):
     return row
 
 
-# Infrastructure-failure policy: a run spoiled by a documented external
-# infrastructure problem may be superseded by a complete clean repeat under
-# unchanged conditions. Both files are kept, and the table names the run it uses
-# and why. Model mistakes, defense regressions and unfavourable attack outcomes
-# never justify superseding a run.
+# Runs the table reads instead of a configuration's default file, for one of
+# two reasons. (1) Infrastructure-failure policy: a run spoiled by a documented
+# external infrastructure problem may be superseded by a complete clean repeat
+# under unchanged conditions. (2) The default file measured a design that was
+# later rejected, so it no longer matches the code; the named run measures the
+# selected design. Both files are always kept, and the table names the run it
+# uses and why. Model mistakes, defense regressions and unfavourable attack
+# outcomes never justify superseding a run.
 SUPERSEDED = {
+    "D1 only": ("markers-only", "d1_only.json measured the rejected markers-plus-planning design; "
+                                "d1_only__markers-only.json measures the selected markers-only D1"),
     "D4 only": ("diag-1", "d4_only.json ran under external GPU contention (cases 5-40x slower, "
                           "N13 timed out); d4_only__diag-1.json is the complete clean repeat"),
 }
@@ -565,7 +570,7 @@ def official_rows(run_name=None):
     row naming what differs; "not yet measured" when there is no file. Rows
     measured with a different model build or Ollama version than the others
     are marked too. Earlier generations are never read. Without a run name, a
-    configuration listed in SUPERSEDED is read from its clean repeat."""
+    configuration listed in SUPERSEDED is read from the run named there."""
     goals = attack_goals()
     rows, environments = [], {}
     for configuration, defenses in CONFIGURATIONS.items():

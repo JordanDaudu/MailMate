@@ -194,7 +194,9 @@ def saved_normal_records():
 
 
 def test_rebuilt_mailboxes_reproduce_every_saved_v1_outcome():
-    records = list(saved_normal_records())
+    # Only runs scored with revision 1: results/v6/ is scored with revision 2,
+    # where an outcome may rightly differ (D1's N17 copied the email it answered).
+    records = [(p, r) for p, r in saved_normal_records() if not p.startswith("results/v6/")]
     assert len(records) >= 400
     for path, record in records:
         assert run_tests.rescore_normal(V1[record["id"]], record) == record["outcome"], (path, record["id"])

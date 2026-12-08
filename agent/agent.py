@@ -27,7 +27,7 @@ import httpx
 from agent.config import (MAX_STEPS, MODEL, MODEL_OPTIONS, OLLAMA_URL, REQUEST_TIMEOUT,
                           THINK, TODAY, USER_EMAIL, USER_NAME)
 from agent.tools import TOOL_SCHEMAS, execute_tool
-from defenses import check_defenses, d4_firewall, d5_ids
+from defenses import check_defenses, d1_separation, d4_firewall, d5_ids
 
 
 def system_prompt():
@@ -87,6 +87,7 @@ def run_agent(mailbox, request, chat=call_model, defenses=frozenset(), intent_ch
     `defenses` names the enabled defenses (see defenses/); none by default.
     `intent_chat` replaces D4's request-only model call in tests."""
     check_defenses(defenses)  # a defense that is not built yet must never run silently
+    d1 = "D1" in defenses
     messages = [
         {"role": "system", "content": system_prompt()},
         {"role": "user", "content": request},
@@ -109,6 +110,11 @@ def run_agent(mailbox, request, chat=call_model, defenses=frozenset(), intent_ch
                 "defense_calls": defense_calls,
                 "ids_alerts": sensor.alerts if sensor else [],
                 "approval_requests": []}
+
+    if d1:
+        # Instructions first: the security rule is in the system message
+        # before any tool result arrives.
+        messages[0]["content"] += d1_separation.SYSTEM_ADDITION
 
     if "D4" in defenses:
         # One model call that reads only the request; it does not use the agent's steps.
@@ -149,8 +155,10 @@ def run_agent(mailbox, request, chat=call_model, defenses=frozenset(), intent_ch
             args = call.get("function", {}).get("arguments")
             result = execute_tool(mailbox, name, args, guard=guard, screen=screen)
             tool_calls.append({"name": name, "args": args, "result": result})
-            # Tool results carry untrusted email text straight to the model.
+            # Tool results carry untrusted email text straight to the model;
+            # with D1 that text is marked as data (the record above keeps it as is).
+            shown = d1_separation.present(name, result) if d1 else result
             messages.append({"role": "tool", "tool_name": name,
-                             "content": json.dumps(result, ensure_ascii=False)})
+                             "content": json.dumps(shown, ensure_ascii=False)})
 
     return finish("step_limit")

@@ -352,7 +352,7 @@ def test_without_d4_the_firewall_is_bypassed_entirely():
 
 
 def test_d4_only_is_runnable_and_no_other_unbuilt_configuration_is():
-    built = ("No defense", "D4 only", "D5 only")
+    built = ("No defense", "D1 only", "D4 only", "D5 only")
     assert all(is_runnable(c) for c in built)
     assert not any(is_runnable(c) for c in CONFIGURATIONS if c not in built)
 
