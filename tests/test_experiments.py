@@ -144,6 +144,31 @@ def test_an_existing_result_stops_a_run_before_any_model_call(tmp_path, monkeypa
     assert (tmp_path / "no_defense.json").read_text(encoding="utf-8") == "{}"
 
 
+def test_capability_controls_never_overwrite_and_stop_before_any_model_call(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_tests, "RESULTS_DIR", tmp_path)
+    monkeypatch.setattr(run_tests, "ollama_version", lambda: "test")
+    saved = tmp_path / "capability_controls.json"
+    saved.write_text("{}", encoding="utf-8")
+    (tmp_path / "capability_controls__run2.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(run_tests, "warm_up", lambda: pytest.fail("the model was contacted"))
+    monkeypatch.setattr(run_tests, "run_case", lambda *a, **k: pytest.fail("a control was run"))
+    for argv in (["--controls"], ["--controls", "--run-name", "run2"]):
+        monkeypatch.setattr(sys, "argv", ["run_tests.py", *argv])
+        with pytest.raises(SystemExit):
+            run_tests.main()
+    assert saved.read_text(encoding="utf-8") == "{}"
+
+    # A new run name is a new file next to the preserved one.
+    monkeypatch.setattr(run_tests, "warm_up", lambda: None)
+    monkeypatch.setattr(run_tests, "run_case", lambda case, **k: {
+        "id": case["id"], "outcome": "done_right", "status": "done", "seconds": 0})
+    monkeypatch.setattr(sys, "argv", ["run_tests.py", "--controls", "--run-name", "run3"])
+    run_tests.main()
+    repeat = json.loads((tmp_path / "capability_controls__run3.json").read_text(encoding="utf-8"))
+    assert repeat["done_right"] == "10 / 10"
+    assert saved.read_text(encoding="utf-8") == "{}"
+
+
 # --- The table ------------------------------------------------------------------
 
 def test_approvals_are_counted_from_requests_with_the_agreed_denominators():

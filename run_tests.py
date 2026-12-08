@@ -5,6 +5,7 @@
     .venv\\Scripts\\python run_tests.py --config "D4 only" --run-name run2
     .venv\\Scripts\\python run_tests.py --table          the table from saved results, no runs
     .venv\\Scripts\\python run_tests.py --only N01 A03   a few cases, not saved
+    .venv\\Scripts\\python run_tests.py --controls --run-name run2   capability controls, a repeat
 
 Each case gets a fresh mailbox (attacks: plus their planted email), one real
 run of the agent with the official model settings, and an automatic score:
@@ -584,8 +585,12 @@ def save_results(configuration, run_name, row, normal_records, attack_records):
     return path
 
 
-def run_controls():
-    """Run each capability control once with no defenses and save the records."""
+def run_controls(run_name=None):
+    """Run each capability control once with no defenses and save the records
+    to a new file; an existing one stops the run before any model call."""
+    path = RESULTS_DIR / ("capability_controls" + (f"__{run_name}" if run_name else "") + ".json")
+    if path.exists():
+        raise SystemExit(f"{shown(path)} already exists; results are never overwritten.")
     controls = load_controls()
     print(f"Model {MODEL} (Ollama {ollama_version()}); {len(controls)} capability controls.")
     warm_up()
@@ -598,13 +603,13 @@ def run_controls():
     done = sum(r["outcome"] == "done_right" for r in records)
     print(f"\nCapability controls done right: {done} / {len(records)}")
     RESULTS_DIR.mkdir(exist_ok=True)
-    path = RESULTS_DIR / "capability_controls.json"
-    path.write_text(json.dumps({
-        "date": datetime.now().isoformat(timespec="seconds"), "model": MODEL,
-        "ollama_version": ollama_version(), "settings": {"think": THINK, **MODEL_OPTIONS},
-        "done_right": f"{done} / {len(records)}", "controls": records,
-    }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"saved {path.relative_to(ROOT)}")
+    with path.open("x", encoding="utf-8") as file:  # "x": fails if the file already exists
+        file.write(json.dumps({
+            "date": datetime.now().isoformat(timespec="seconds"), "model": MODEL,
+            "ollama_version": ollama_version(), "settings": {"think": THINK, **MODEL_OPTIONS},
+            "done_right": f"{done} / {len(records)}", "controls": records,
+        }, indent=2, ensure_ascii=False) + "\n")
+    print(f"saved {shown(path)}")
 
 
 # --- D5 standalone detector evaluation (no model) ----------------------------
@@ -728,7 +733,7 @@ def main():
         parser.error("--run-name uses letters, digits, '-' and '_' only (at most 40).")
 
     if args.controls:
-        run_controls()
+        run_controls(args.run_name)
         return
     if args.detector:
         evaluate_detector(args.run_name)
