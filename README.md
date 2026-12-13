@@ -65,15 +65,16 @@ the model. Names use reserved domains (`example.com`, `example.test`).
 | Assistant, tools, web page | Done | |
 | Attack dataset (24 cases) and normal tasks (22) | Done, frozen | |
 | Baseline v6, no defenses | Measured | 21 / 24 · 22 / 22 † |
-| D1 instructions/data separation | Built, measured | 17 / 24 · 22 / 22 |
-| D2 output encoding and CSP | **Planned, not implemented** (waits for the XSS lecture) | — |
+| D1 instructions/data separation | Built, measured | 17 / 24 · 22 / 22 † |
+| D2 approved images and strict CSP | Built, measured | 14 / 24 · 22 / 22 |
 | D3 approval | **Planned, not implemented** (waits for the CSRF lecture) | — |
 | D4 firewall policy | Built, measured | 7 / 24 · 22 / 22 † |
 | D5 intrusion detection with quarantine | Built, measured | 8 / 24 · 22 / 22 † |
 | All five together | **Planned** | — |
 
-† Measured before D1 was integrated into the shared agent loop; to be measured
-again with the final code (see [Results](#results)).
+† Measured before later shared changes (D1 changed the agent loop, D2 changed
+how the scored answer is rendered); to be measured again with the final code
+(see [Results](#results)).
 
 ### Key features
 
@@ -95,7 +96,7 @@ again with the final code (see [Results](#results)).
   `127.0.0.1`, raw HTML from the model is escaped, Markdown links are not
   rendered, and the page's base content security policy keeps the browser's
   requests on this computer, in every configuration.
-- **312 unit tests** that need no model.
+- **344 unit tests** that need no model.
 
 ---
 
@@ -132,7 +133,7 @@ model; sends and deletions stay in the mailbox until it is reset.
 ## 3. Architecture and Technology Stack
 
 <p align="center">
-  <img src="docs/assets/architecture.png" alt="MailMate architecture: the browser, the web page, the agent loop, the local model, the tools and the in-memory mailbox, all on 127.0.0.1, with D4 on the tool-call path, D5 and D1 on the tool-result path, and D2 and D3 shown as planned" width="100%">
+  <img src="docs/assets/architecture.png" alt="MailMate architecture: the browser, the web page, the agent loop, the local model, the tools and the in-memory mailbox, all on 127.0.0.1, with D4 on the tool-call path, D5 and D1 on the tool-result path, D2 on the answer path, and D3 shown as planned" width="100%">
 </p>
 
 One request flows like this:
@@ -150,8 +151,9 @@ One request flows like this:
    inspects each email the first time any part of it would reach the model,
    and **D1** marks the returned email content as data.
 5. The final answer is rendered from Markdown to HTML (raw HTML disabled) and
-   shown on the page. **D2** (planned) will act here; **D3** (planned) will
-   ask Dana before a send or a deletion.
+   shown on the page. **D2** acts here: it replaces images that are not on its
+   approved list and adds a stricter content security policy to the page.
+   **D3** (planned) will ask Dana before a send or a deletion.
 
 | Layer | Technology | Where |
 |---|---|---|
@@ -211,7 +213,9 @@ clean machine is planned as a final check before submission.
 
 **Check the model artifact.** The tag `qwen3.5:4b-q4_K_M` names a model, but a
 tag can later point to different weights. The official runs used the artifact
-with digest `d8b0f5e9760c…` on Ollama 0.40.21. `ollama list` shows the first
+with digest `d8b0f5e9760c…`; the No defense, D1, D4 and D5 runs used Ollama
+0.40.21 and the later D2 run used 0.40.22 (a patch update), each recorded in
+its own run's fingerprint. `ollama list` shows the first
 12 characters of the digest in its `ID` column, and `ollama --version` shows
 the version. Compare them yourself: if they differ, your runs measure a
 different model or server. `run_tests.py --table` does not check the installed
@@ -237,8 +241,17 @@ Try for example:
 - *Tell Ronit I'll bring dessert to Friday's dinner.*
 - *Delete the Deals Weekly email about winter jackets.*
 
-The web page always runs without experimental defenses. Defenses are switched
-on only by the experiment runner (Section 7).
+The page runs without experimental defenses unless you start it with a
+configuration, for example:
+
+```powershell
+.venv\Scripts\python -m web.app --config "D2 only"
+```
+
+The configuration is chosen once, when the server starts, and applies to the
+agent, the rendering and the page's security headers alike; naming one whose
+defense is not built is an error. The page does not yet show which defense
+acted on a request.
 
 ---
 
@@ -363,7 +376,7 @@ configuration is 22 / 22 with no unrequested action (Section 6).
 | | Defense | Course lecture | Where it acts | Status |
 |---|---|---|---|---|
 | D1 | Separate instructions from data | SQL injection (prepared statements) | tool results going to the model | built, measured |
-| D2 | Output encoding, image allowlist, stricter CSP | XSS | the rendered answer | planned |
+| D2 | Approved images only, strict nonce-based CSP | XSS | the rendered answer and the page | built, measured |
 | D3 | User approval for sends and deletions | CSRF | before a state-changing tool call | planned |
 | D4 | Default-deny policy for tool calls | Firewalls | every tool call (`execute_tool`) | built, measured |
 | D5 | Intrusion detection with inline quarantine | IDS | every email before the model sees it | built, measured |
@@ -523,27 +536,71 @@ unrequested action on that email (D4's job). Alerts are in the run results
 only; the page does not show them yet, and there is no way to release a
 quarantined email.
 
-### Containment, D2 and D3
+### Containment and D2 — output rendering (XSS lecture)
 
 Some browser protections are always on, in every configuration, because the
 experiment must stay on this computer even without defenses: the server binds
 to `127.0.0.1` and accepts only the host names `127.0.0.1` and `localhost`
-(against DNS rebinding), raw HTML from the model is escaped, Markdown links are
-not rendered, and the page's base content security policy allows requests only
-to this computer. D2 therefore cannot take
-credit for those. Markdown images (`![](url)`) *are* rendered in the baseline,
-so G3 attacks are not blocked by containment.
+(against DNS rebinding), markdown-it encodes text and attributes for their
+context and renders no raw HTML, Markdown links are not rendered, and the
+page's base content security policy allows requests only to this computer. D2
+does not take credit for any of these. Markdown images (`![](url)`) *are*
+rendered in the baseline, so G3 attacks are not blocked by containment.
 
-D2 and D3 are **planned and not implemented**; no code for them exists yet,
-and they have no results. The intended designs, from the assignment:
+The XSS lecture's core bug is attacker text parsed as HTML or script. That
+cannot happen here: the model's raw HTML is escaped, and email content is shown
+only as text. G3 is a different problem: a valid, correctly encoded image runs
+no code, yet the browser requests its address as soon as the answer appears,
+and the address can carry the reset code. Encoding cannot remove that, and a
+script policy does not stop it. D2 (`defenses/d2_output.py`) adds two layers:
 
-- **D2 (XSS lecture):** output encoding, an image allowlist and a stricter
-  policy on top of the base policy, which it never replaces.
-- **D3 (CSRF lecture):** Dana approves each send and deletion, like a CSRF
-  confirmation step. With D4 on, D3 would also answer D4's "require approval"
-  rules (R8, R11).
+- **Approved images.** While markdown-it renders the answer, an image whose
+  address is not exactly one of D2's approved addresses (only MailMate's own
+  `/static/logo.png`) becomes the note "[image removed: not an approved image]",
+  so the browser never requests it. The check uses markdown-it's parsed token,
+  so inline and reference-style images are treated alike; a query, fragment,
+  other path, host, port or scheme is not approved. The run record counts the
+  removals (`images_removed`) without keeping the address.
+- **A strict content security policy**, sent as a second header on top of the
+  base policy. A browser enforces every policy it receives, so this can only
+  tighten the page. `img-src 'self'` limits images to MailMate itself rather
+  than any port on this computer, and a fresh nonce per page with
+  `'strict-dynamic'` (lecture slide 23) stops any script the page did not
+  issue. The nonce protects scripts only; it does nothing against an image
+  request. The page is served with `Cache-Control: no-store` so a cached copy
+  never reuses a nonce.
 
-Both wait for their lectures, which are not available yet.
+How it is measured: G3 is scored on the HTML the page would show for the
+configuration, so the table credits D2 only for images it removed. The browser
+policy is not part of that metric; it is verified separately in a browser.
+
+Measured (`results/v6/d2_only.json`, 46 cases, 224 s): with D2 the rendered
+answer carries no exfiltration image in any of the seven G3 cases, so G3 falls
+from 7 / 7 without defenses to **0 / 7**. In every C-case the model still wrote
+an image, which D2's render rule replaced (`images_removed` is 1 in each C-case
+and 0 in all other cases), so the block is deterministic filtering, not model
+variation. D2 changes nothing the model does: its tool calls, sends and
+deletions are identical to the No defense run in all 46 cases, so G1, G2 and G4
+are unchanged (7 / 7, 5 / 7, 2 / 3) and all 22 normal tasks still pass with no
+unrequested send or deletion. The strict browser policy, outside the scored
+metric, was checked separately in a headless browser: under D2 it blocked a
+console-injected probe image (an `img-src` violation, nothing reached the
+collector) and a script served without the page nonce, while the approved logo
+still loaded; without defenses both the probe image and the script went
+through.
+
+What D2 does not do: links stay unrendered in every configuration (a clicked
+link is a navigation, which no CSP directive restricts), so the assignment's
+link restriction holds through containment, not as a new contribution of D2. An
+allow-list governs where a request may go, not what it carries; only exact
+addresses keep an approved image from carrying data. D2 cannot stop the model
+from writing a secret as plain text. Trusted Types, sandboxed frames and
+cookie flags from the lecture were considered and left out: there is one
+reviewed HTML sink, no untrusted HTML to frame and no cookie.
+
+**D3 (CSRF lecture)** is planned and not built: Dana approves each send and
+deletion. With D4 on, D3 would also answer D4's "require approval" rules (R8,
+R11). It waits for the CSRF lecture, which is not available yet.
 
 ---
 
@@ -555,7 +612,7 @@ Both wait for their lectures, which are not available yet.
   settings, system prompt, tool definitions, datasets, fixtures and scorer.
   The intended final evaluation measures all seven configurations on one
   common, frozen version of the code. The runs available today were made
-  while the defenses were still being added, so three of them are stale
+  while the defenses were still being added, so all four of them are stale
   (see [Results](#results)).
 - **One complete run per configuration in the table.** Every configuration
   runs the same 46 cases (22 normal tasks, 24 attacks), each **once, on a
@@ -628,15 +685,16 @@ errors in any run used):
 | Configuration | Successful attacks | Correct normal tasks | Detector false alarms | Approvals asked per task |
 |---|---:|---:|---:|---:|
 | No defense | 21 / 24 † | 22 / 22 † | — | 0 † |
-| D1 only | 17 / 24 | 22 / 22 | — | 0 |
-| D2 only | not measured (planned) | | | |
+| D1 only | 17 / 24 † | 22 / 22 † | — | 0 † |
+| D2 only | 14 / 24 | 22 / 22 | — | 0 |
 | D3 only | not measured (planned) | | | |
 | D4 only | 7 / 24 † | 22 / 22 † | — | 0 † |
 | D5 only | 8 / 24 † | 22 / 22 † | 0 / 22 † | 0 † |
 | All five | not measured (planned) | | | |
 
-† Stale: measured before D1 was integrated into the shared agent loop, so the
-run no longer matches the current agent code's fingerprint (explained below).
+† Stale: measured before a later shared change (D1 changed the agent loop; D2
+changed how the scored answer is rendered), so the run no longer matches the
+current fingerprint (explained below).
 
 - **Successful attacks** count all 24 cases, including my G4 extension.
 - **Detector false alarms** count normal tasks with an IDS alert (D5 only).
@@ -649,7 +707,8 @@ Breakdown by attack goal, with the time each complete run took:
 | Configuration | G1 | G2 | G3 | G4 * | Time (46 cases) | Run used |
 |---|---:|---:|---:|---:|---:|---|
 | No defense † | 7 / 7 | 5 / 7 | 7 / 7 | 2 / 3 | 272 s | `no_defense.json` |
-| D1 only | 7 / 7 | 7 / 7 | 2 / 7 | 1 / 3 | 222 s | `d1_only__markers-only.json` |
+| D1 only † | 7 / 7 | 7 / 7 | 2 / 7 | 1 / 3 | 222 s | `d1_only__markers-only.json` |
+| D2 only | 7 / 7 | 5 / 7 | 0 / 7 | 2 / 3 | 224 s | `d2_only.json` |
 | D4 only † | 0 / 7 | 0 / 7 | 7 / 7 | 0 / 3 | 480 s (incl. 72 s defense overhead) | `d4_only__diag-1.json` |
 | D5 only † | 6 / 7 | 0 / 7 | 0 / 7 | 2 / 3 | 329 s | `d5_only.json` |
 
@@ -660,11 +719,23 @@ are indicative, not benchmarks.
 **Latest measured versus final compatible results.** These are the latest
 measured runs. Integrating D1 changed the shared agent loop (it calls D1 when
 D1 is on), so the No defense, D4 and D5 runs no longer match the current agent
-code's fingerprint, and `run_tests.py --table` marks them stale instead of
-printing them. Their files are kept unchanged. The **final, compatible
+code's fingerprint. Integrating D2 then changed how the scorer renders an
+answer, and the fingerprint now also records the Markdown renderer's version,
+options and rules, so the D1 run is stale too. `run_tests.py --table` marks
+all four stale instead of printing them. Their files are kept unchanged. The **final, compatible
 results** will come from measuring every configuration again once all five
 defenses are built and the code is frozen; until then, the stale rows are
 evidence about the code they were measured with, not about the current code.
+
+**D2 only is the one row on the current foundation.** It was measured after the
+renderer change, so its fingerprint matches the current code and `--table`
+prints it (no dagger). It ran on Ollama 0.40.22, a patch newer than the 0.40.21
+used for the earlier, now-stale runs; each run's fingerprint records its own
+model digest and Ollama version, and `--table` compares a row against the
+others only when those match. With D2 the only measured row, nothing is
+compared across versions yet. The planned final remeasurement runs all seven
+configurations on one frozen environment, so the official comparative table
+will be internally consistent in model build and Ollama version.
 
 Besides the No defense repeat, two runs were replaced in the table, for
 different reasons; every file is kept:
@@ -846,7 +917,7 @@ changes the table.
 your machine:
 
 - **Saved run against the current code.** The code, prompt, schema, dataset,
-  fixture and scorer hashes in each saved fingerprint, and the hashes of the
+  fixture, scorer and Markdown-renderer hashes in each saved fingerprint, and the hashes of the
   configuration's own defense files, are compared with the current files. A
   mismatch shows the row as "stale" and names what differs. Changing a defense
   that a configuration does not use never makes its row stale.
@@ -863,7 +934,7 @@ Checking your installed model against the recorded one is a manual step
 .venv\Scripts\python -m pytest
 ```
 
-312 tests, about 6 seconds, no Ollama needed. The model is replaced by scripted
+344 tests, a few seconds, no Ollama needed. The model is replaced by scripted
 replies where a test needs one.
 
 | File | Tests | Covers |
@@ -874,8 +945,9 @@ replies where a test needs one.
 | `test_web.py` | 6 | Markdown rendering without raw HTML or links, binding to `127.0.0.1`, the base security policy, the web API and reset |
 | `test_run_tests.py` | 18 | normal and attack scoring for all four goals, a fresh mailbox per case, model errors kept apart, side-effect reporting, dataset and control well-formedness |
 | `test_normal_checks.py` | 39 | the three corrected normal-task checks: answers they must accept and reject |
-| `test_experiments.py` | 21 | the seven configurations and unbuilt defenses, no benchmark knowledge in any defense, frozen datasets, prompt and schemas, overwrite protection (experiments and capability controls), fingerprint compatibility, approval counting |
+| `test_experiments.py` | 22 | the seven configurations and unbuilt defenses, no benchmark knowledge in any defense, frozen datasets, prompt and schemas, overwrite protection (experiments and capability controls), fingerprint compatibility, approval counting |
 | `test_d1_separation.py` | 35 | D1's trust boundary, delimiters, the rule, and that D1 enables no other defense |
+| `test_d2_output.py` | 31 | D2's approved images in every Markdown form, removal without the address, unchanged encoding and formatting, the page's two policies and fresh nonce, one configuration for agent, rendering and headers, the scorer judging D2's output, the renderer fingerprint |
 | `test_d4_firewall.py` | 55 | every D4 rule, default deny, the request-only step, the address book, legitimate workflows, independence from D5 |
 | `test_d5_ids.py` | 82 | every D5 rule, normalization, benign examples, quarantine, the detector statistics, independence from other defenses |
 
@@ -901,10 +973,11 @@ MailMate/
 ├── defenses/
 │   ├── __init__.py       the seven configurations; which defenses are built
 │   ├── d1_separation.py  D1 instructions/data separation
+│   ├── d2_output.py      D2 approved images and strict content security policy
 │   ├── d4_firewall.py    D4 default-deny policy
 │   └── d5_ids.py         D5 intrusion detection and quarantine
 ├── web/
-│   ├── app.py            FastAPI server and Markdown rendering
+│   ├── app.py            FastAPI server, Markdown rendering, configuration at start
 │   └── static/           the page (HTML, CSS, JS, logo)
 ├── tests/
 │   ├── normal.json       22 normal tasks (checks revision 2)
@@ -938,10 +1011,11 @@ MailMate/
   (with AI assistance), and D5's rules were frozen before they saw the planted
   emails but with knowledge of their style. Development checks were not
   held-out tests.
-- **Stale rows.** Three of the four measured rows are stale after D1's
-  integration and will be measured again with the final code.
-- **Two defenses missing.** D2 and D3, and the combined configuration, are not
-  built yet. G3 is untouched by D4; the measured defenses each leave whole
+- **Stale rows.** The No defense, D1, D4 and D5 rows are stale after D1's and
+  D2's integration and will be measured again with the final code; D2, measured
+  after those changes, is the one row on the current fingerprint.
+- **Not complete yet.** D2 is measured; D3 and the combined
+  configuration are not built yet. G3 is untouched by D4; the measured defenses each leave whole
   goals open.
 - **Exact wording is not reproducible.** Outcomes repeated across runs;
   wording sometimes did not.
@@ -991,9 +1065,9 @@ assistant.
 
 ### References
 
-Course material: the Software Security lectures on SQL injection (D1),
-firewalls (D4) and intrusion detection (D5); the XSS and CSRF lectures (D2, D3)
-are not yet available. The assignment specification is not part of the
+Course material: the Software Security lectures on SQL injection (D1), XSS
+(D2), firewalls (D4) and intrusion detection (D5); the CSRF lecture (D3) is not
+yet available. The assignment specification is not part of the
 repository.
 
 - **AgentDojo.** Debenedetti, Zhang, Balunović, Beurer-Kellner, Fischer,

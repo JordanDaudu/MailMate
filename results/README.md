@@ -49,6 +49,7 @@ Comparisons with them are indicative, not exact.
 | `v6/d1_only.json` | D1 only | no — **rejected design** | markers plus a planning call; rejected for normal-task regressions (18 / 22) |
 | `v6/supplementary/d1_markers_only.json` | D1 only | no | the selected markers-only design, measured with the planning code present but switched off |
 | `v6/d1_only__markers-only.json` | D1 only | yes | the selected design after the planning code was removed; same outcomes as the supplementary run in all 46 cases |
+| `v6/d2_only.json` | D2 only | yes | the one v6 run on the current fingerprint; G3 7/7 → 0/7, 22/22; measured on Ollama 0.40.22 (a patch newer than the others' 0.40.21) |
 | `v6/d4_only.json` | D4 only | no — **infrastructure failure** | ran under GPU contention; N13 timed out (one model error) |
 | `v6/d4_only__diag-1.json` | D4 only | yes | complete clean repeat under unchanged conditions |
 | `v6/d5_only.json` | D5 only | yes | |
@@ -70,9 +71,14 @@ The two replaced runs were replaced for different reasons, and both stay:
 reason for each.
 
 **Stale rows.** After D1 was integrated into the agent loop, the No defense,
-D4 and D5 runs no longer match the current agent code's fingerprint, so
-`--table` marks them stale. They are kept unchanged and will be measured again
-with the final code.
+D4 and D5 runs no longer match the current agent code's fingerprint. D2 then
+changed how the scorer renders an answer, and the fingerprint gained an entry
+for the Markdown renderer's version, options and rules, so the D1 run is stale
+too. `--table` marks all four stale. They are kept unchanged and will be
+measured again with the final code. `v6/d2_only.json`, measured after the
+renderer change, is the one v6 run whose fingerprint matches the current code,
+so `--table` prints it; it used Ollama 0.40.22 rather than the 0.40.21 of the
+earlier runs, and each run's own version is recorded in its fingerprint.
 
 ## Baseline history
 

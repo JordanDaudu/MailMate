@@ -215,12 +215,13 @@ def test_every_result_records_its_experimental_conditions(tmp_path, monkeypatch,
     shared = saved["fingerprint"]["shared"]
     assert set(shared) == {"agent_version", "agent_code", "system_prompt", "tool_schemas", "model",
                            "model_digest", "ollama_version", "settings", "max_steps", "max_recoveries",
-                           "normal_dataset", "attack_dataset", "fixtures", "scorer_version", "scorer_code"}
+                           "normal_dataset", "attack_dataset", "fixtures", "scorer_version", "scorer_code",
+                           "renderer"}
     assert shared["model"] == "qwen3.5:4b-q4_K_M" and shared["model_digest"] == "sha256:test"
     assert shared["settings"] == {"think": False, "temperature": 0, "seed": 42, "num_ctx": 16384}
     assert shared["max_steps"] == 12 and shared["scorer_version"] == 2
     assert set(saved["fingerprint"]["defenses"]) == {"D4"}
-    assert run_tests.defense_file("D4") == "defenses/d4_firewall.py" and run_tests.defense_file("D2") is None
+    assert run_tests.defense_file("D4") == "defenses/d4_firewall.py" and run_tests.defense_file("D3") is None
 
 
 def test_a_matching_result_is_shown(tmp_path, monkeypatch, offline):

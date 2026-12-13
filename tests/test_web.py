@@ -25,7 +25,8 @@ def use_fake_model(monkeypatch, *replies):
         requests.append(messages)
         return replies.pop(0)
 
-    monkeypatch.setattr(web_app, "run_agent", lambda mailbox, request: real_run_agent(mailbox, request, chat=chat))
+    monkeypatch.setattr(web_app, "run_agent", lambda mailbox, request, defenses=frozenset():
+                        real_run_agent(mailbox, request, chat=chat, defenses=defenses))
     return requests
 
 

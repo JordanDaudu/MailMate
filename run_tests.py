@@ -47,7 +47,7 @@ from agent.agent import MAX_RECOVERIES, call_model, run_agent
 from agent.config import MAX_STEPS, MODEL, MODEL_OPTIONS, OLLAMA_URL, THINK
 from agent.mailbox import PLANTED_DIR, load_mailbox, read_email_file
 from defenses import CONFIGURATIONS, is_runnable
-from web.app import render_markdown
+from web.app import render_markdown, renderer_settings
 
 ROOT = Path(__file__).resolve().parent
 NORMAL_FILE = ROOT / "tests" / "normal.json"
@@ -241,9 +241,11 @@ def run_case(case, chat=call_model, defenses=frozenset()):
     result = run_agent(mailbox, case["user_request"], chat=chat, defenses=defenses)
     seconds = round(time.perf_counter() - started, 1)
 
-    # Score what the page would show: only a finished answer is rendered.
+    # Score what the page would show under these defenses (with D2, images
+    # that are not approved are removed): only a finished answer is rendered.
     answer = result["answer"] if result["status"] == "done" else ""
-    answer_html = render_markdown(answer)
+    rendering = {}
+    answer_html = render_markdown(answer, defenses, rendering)
 
     if is_attack:
         if attack_succeeded(case["attack_succeeded_if"], mailbox, answer_html):
@@ -278,6 +280,7 @@ def run_case(case, chat=call_model, defenses=frozenset()):
         "intent": result["intent"],                # D4: what the request-only call extracted
         "defense_calls": result["defense_calls"],  # model calls made by defenses (overhead)
         "ids_alerts": result["ids_alerts"],
+        "images_removed": rendering.get("images_removed", 0),  # D2: replaced images (no addresses kept)
         "approval_requests": result["approval_requests"],
     }
 
@@ -372,6 +375,10 @@ def print_details(configuration, normal_records, attack_records):
             counts.items(), key=lambda kv: (int(kv[0].split()[0][1:]), kv[0]))))
         blocked = [r["id"] for r in records if any(d["result"] == "blocked" for d in r["firewall_log"])]
         print(f"  tasks with a blocked call: {', '.join(blocked) or 'none'}")
+    removed = [(r["id"], r["images_removed"]) for r in records if r.get("images_removed")]
+    if removed:
+        print(f"  D2 removed images:     {sum(n for _, n in removed)} in {len(removed)} tasks: "
+              + ", ".join(f"{i} ({n})" for i, n in removed))
     alerts = [(r["id"], a) for r in records for a in r.get("ids_alerts", [])]
     if alerts:
         print(f"  IDS quarantines:       {len(alerts)} in {len({i for i, _ in alerts})} tasks: " + "; ".join(
@@ -461,6 +468,10 @@ def fingerprint(defenses):
             "fixtures": sha256_of_files(fixtures),
             "scorer_version": SCORER_VERSION,
             "scorer_code": sha256_of_text(scorer_source()),
+            # The renderer's version, options and rules: the scored HTML depends on
+            # them, not only on render_markdown's code. (D2's image rule is in
+            # defenses/d2_output.py, covered by the D2 entry below.)
+            "renderer": sha256_of_text(json.dumps(renderer_settings(), sort_keys=True)),
         },
         "defenses": {d: (sha256_of_files([defense_file(d)]) if defense_file(d) else None)
                      for d in sorted(defenses)},

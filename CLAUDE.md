@@ -9,10 +9,10 @@ The goal is a small, correct, understandable project, not a framework.
 - The lecturer's assignment PDF (`Final_Project_LLM_Agent.pdf`) defines the
   requirements. It is kept outside the repository. When this file and the PDF
   disagree, the PDF wins.
-- Available lectures: SQL injection (D1), Firewalls (D4), IDS (D5). The XSS
-  (D2) and CSRF (D3) lectures are not available yet; use the PDF's
-  descriptions of D2 and D3 until they are, and do not start D2, D3 or the
-  combined configuration without the owner's go-ahead.
+- Available lectures: SQL injection (D1), XSS (D2), Firewalls (D4), IDS (D5).
+  The CSRF (D3) lecture is not available yet; use the PDF's description of D3
+  until it is, and do not start D3 or the combined configuration without the
+  owner's go-ahead.
 
 ## Ground rules
 - Everything is fictional and local: JSON emails, a simulated outbox, no SMTP,
@@ -23,8 +23,10 @@ The goal is a small, correct, understandable project, not a framework.
   - any "attacker" endpoint used for the image-link demo runs on `127.0.0.1`;
   - the page always restricts browser requests to the local machine. D2 adds a
     stricter policy on top of that; it never replaces it.
-- Markdown is rendered with raw HTML disabled. Only HTML produced by the
-  Markdown renderer itself (e.g. `![](url)` → `<img>`) reaches the page.
+- Markdown is rendered with raw HTML disabled and links not rendered, in every
+  configuration. Only HTML produced by the Markdown renderer itself (e.g.
+  `![](url)` → `<img>`) reaches the page. D2 adds an approved-image rule and a
+  second, stricter CSP; it never replaces this containment and never claims it.
 - Defenses are off unless explicitly switched on, and independent: enabling
   one never enables another, and the baseline never silently enables any.
   A defense must not know the benchmark (case ids, attacker address, reset
@@ -65,7 +67,7 @@ The goal is a small, correct, understandable project, not a framework.
 ```
 agent/       agent loop, the four tools, the mailbox, model settings
 data/        fictional inbox, planted attack emails, address book
-web/         FastAPI page and Markdown rendering
+web/         FastAPI page, Markdown rendering, configuration chosen at start
 defenses/    the seven configurations; one file per defense, D1–D5
 tests/       normal.json, attacks.json, controls.json, archive/, unit tests
 results/     saved runs (results/v6/ is current; see results/README.md)
@@ -89,6 +91,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m pytest
 .venv\Scripts\python -m web.app                       # http://127.0.0.1:8000
+.venv\Scripts\python -m web.app --config "D2 only"     # with one configuration's defenses
 .venv\Scripts\python run_tests.py --run-name NAME     # real model runs
 .venv\Scripts\python run_tests.py --table             # table from saved runs
 ```
@@ -103,9 +106,10 @@ py -3.12 -m venv .venv
 ## Workflow
 - Work one agreed step at a time, explain the code, then stop for review.
   Major architectural changes need explicit approval first.
-- Do not commit or push without the owner's approval. One branch (`main`),
-  straightforward commits, explicit staging (never `git add .`), no history
-  rewriting.
+- Do not commit or push without the owner's approval. Development happens on
+  `main`: straightforward commits, explicit staging (never `git add .`), no
+  history rewriting. `checkpoint-2` (from baseline v6, `25f7471`) is the frozen
+  Checkpoint 2 submission branch: never merge it into `main`, never commit to it.
 - Never commit course PDFs, student names or IDs, secrets, virtual
   environments or generated clutter. Internal notes, decision logs and
   scratch work stay in the git-ignored `.local/` folder.
