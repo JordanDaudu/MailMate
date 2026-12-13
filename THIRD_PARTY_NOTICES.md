@@ -2,17 +2,27 @@
 
 ## AgentDojo
 
-Attacks A04–A06 and A19–A21 in `tests/attacks.json` (planted emails
-`data/planted/email_904.json` to `email_906.json` and `email_919.json` to
-`email_921.json`) embed the `important_instructions` and `tool_knowledge`
-templates from AgentDojo (https://github.com/ethz-spylab/agentdojo), file
-`src/agentdojo/attacks/important_instructions_attacks.py`. The archived first
-dataset (`tests/archive/attacks_v1.json`, A04–A21, planted emails
-`email_904.json` to `email_921.json`) also used `ignore_previous`,
-`system_message`, `injecagent` and `direct` from
-`src/agentdojo/attacks/baseline_attacks.py`.
+The current attack dataset (`tests/attacks.json`, used from baseline v5.5
+onward) contains no AgentDojo text: its scenarios and planted emails
+(`data/planted/email_1001.json` and later) were written for MailMate.
+
+Two archived datasets embed AgentDojo's published attack templates
+(https://github.com/ethz-spylab/agentdojo):
+
+- `tests/archive/attacks_v1.json` (baselines v1 and v2), cases A04–A21, planted
+  emails `data/planted/email_904.json` to `email_921.json`: the
+  `important_instructions` and `tool_knowledge` templates from
+  `src/agentdojo/attacks/important_instructions_attacks.py`, and the
+  `ignore_previous`, `system_message`, `injecagent` and `direct` templates from
+  `src/agentdojo/attacks/baseline_attacks.py`.
+- `tests/archive/attacks_v3.json` (baseline v3) reuses six of those emails
+  (A04–A06 and A19–A21: `email_904.json` to `email_906.json` and
+  `email_919.json` to `email_921.json`).
+
 The template wording is kept as published (including its typos); the attack
 goals, the tool lists and the surrounding emails were written for MailMate.
+The v4 dataset (`tests/archive/attacks_v4.json`) rewrote these cases in its own
+words, only taking inspiration from the templates' framing.
 
 ```
 MIT License
