@@ -900,21 +900,22 @@ Check that no other program is using the GPU heavily (a busy GPU caused the
 superseded D4 run), start Ollama, then:
 
 ```powershell
-.venv\Scripts\python run_tests.py --run-name myrun
+.venv\Scripts\python run_tests.py
 ```
 
 This runs the 22 normal tasks and the 24 attacks once each, on a fresh
 mailbox, for every configuration whose defenses are built (a configuration that
-needs an unbuilt defense is skipped and says so), prints the results table and
-saves each run to `results/v6/`.
+needs an unbuilt defense is skipped and says so), then prints the results
+table. One configuration took about 4–8 minutes on our development laptop with
+a GPU and takes longer on a CPU; Ollama uses a supported GPU automatically. To
+see the saved results immediately, without running anything, use
+`run_tests.py --table`.
 
-**The runner never overwrites a saved result** (experiments, the detector
-evaluation and the capability controls): if the target file exists, it stops
-before calling the model. A fresh clone already contains the
-official runs, so `run_tests.py` without options runs nothing and prints their
-table. For a new run, give it a name with `--run-name`; it is saved as, for
-example, `results/v6/no_defense__myrun.json`. One configuration took about
-4–8 minutes on our development laptop.
+**The runner never overwrites a saved result.** Without options, each run is
+saved under a new name with its date and time, such as
+`results/v6/no_defense__2026-12-25_143000.json`; `--run-name` chooses the name
+instead. If a target file already exists (experiments, the detector evaluation
+and the capability controls), the runner stops before calling the model.
 
 | Option | What it does |
 |---|---|

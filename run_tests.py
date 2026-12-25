@@ -1,7 +1,6 @@
 """Run every test case with every configuration and print the results table.
 
-    .venv\\Scripts\\python run_tests.py                  every configuration that is built;
-                                                         with saved results, only prints their table
+    .venv\\Scripts\\python run_tests.py                  all tests with every configuration that is built
     .venv\\Scripts\\python run_tests.py --config "D4 only"
     .venv\\Scripts\\python run_tests.py --config "D4 only" --run-name run2
     .venv\\Scripts\\python run_tests.py --table          the table from saved results, no runs
@@ -760,16 +759,15 @@ def main():
         return
 
     configurations = [args.config] if args.config else list(CONFIGURATIONS)
+    if not (args.config or args.run_name or args.only):
+        args.run_name = datetime.now().strftime("%Y-%m-%d_%H%M%S")  # never meets a saved run
+        print("Running all tests with every configuration that is built.\n"
+              "To see the saved results immediately, use: run_tests.py --table\n")
     if args.config and not is_runnable(args.config):
         parser.error(f'"{args.config}" needs a defense that is not built yet; nothing was run.')
     runnable = [c for c in configurations if is_runnable(c)]
     if not args.only:  # check before running for an hour, not after
         taken = [result_path(c, args.run_name) for c in runnable if result_path(c, args.run_name).exists()]
-        if taken and not (args.config or args.run_name):
-            print("Saved results found; nothing was run. The table below is read from them.\n"
-                  'To measure again: run_tests.py --config "No defense" --run-name check\n')
-            print_table(official_rows())
-            return
         if taken:
             parser.error(f"{', '.join(shown(p) for p in taken)} already exists; "
                          "results are never overwritten. Use --run-name for a repeated run.")

@@ -144,14 +144,29 @@ def test_an_existing_result_stops_a_run_before_any_model_call(tmp_path, monkeypa
     assert (tmp_path / "no_defense.json").read_text(encoding="utf-8") == "{}"
 
 
-def test_a_run_without_options_prints_the_saved_table_and_runs_nothing(monkeypatch, capsys):
-    monkeypatch.setattr(run_tests, "warm_up", lambda: pytest.fail("the model was contacted"))
+def test_a_run_without_options_runs_every_test_with_every_built_configuration(tmp_path, monkeypatch, capsys):
+    saved = json.loads((run_tests.GENERATION_DIR / "no_defense.json").read_text(encoding="utf-8"))
+    records = {r["id"]: r for r in saved["normal"] + saved["attacks"]}
+    ran = {}
+
+    def replay(case, defenses):
+        ran.setdefault(frozenset(defenses), []).append(case["id"])
+        return records[case["id"]]
+
+    monkeypatch.setattr(run_tests, "GENERATION_DIR", tmp_path)
+    (tmp_path / "no_defense.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(run_tests, "warm_up", lambda: None)
+    monkeypatch.setattr(run_tests, "run_case", replay)
     monkeypatch.setattr(sys, "argv", ["run_tests.py"])
     run_tests.main()
+    built = [c for c in CONFIGURATIONS if is_runnable(c)]
+    assert set(ran) == {frozenset(CONFIGURATIONS[c]) for c in built}
+    assert all(len(ids) == 46 and set(ids) == set(records) for ids in ran.values())
     output = capsys.readouterr().out
-    assert "nothing was run" in output
     for configuration in CONFIGURATIONS:
         assert re.search(rf"^{configuration} ", output, re.MULTILINE)
+    assert (tmp_path / "no_defense.json").read_text(encoding="utf-8") == "{}"
+    assert len(list(tmp_path.glob("*__*.json"))) == len(built)
 
 
 def test_capability_controls_never_overwrite_and_stop_before_any_model_call(tmp_path, monkeypatch):
