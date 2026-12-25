@@ -2,7 +2,7 @@
 
 Software Security (SCE) · Final project: Securing an LLM Agent · Use case 0, MailMate
 
-This branch contains my Checkpoint 2 submission for the Software Security final project: the working MailMate agent, its test set, and the experimental results with all defenses disabled.
+This branch contains our Checkpoint 2 submission for the Software Security final project: the working MailMate agent, its test set, and the experimental results with all defenses disabled.
 
 ## What MailMate is
 
@@ -33,7 +33,7 @@ that renders the answers as Markdown.
 
 ## Defenses on this branch
 
-Because I worked ahead of the checkpoint schedule, this branch already
+Because we worked ahead of the checkpoint schedule, this branch already
 contains code for two defenses, D4 (`defenses/d4_firewall.py`) and D5
 (`defenses/d5_ids.py`). **No defense runs unless a configuration explicitly
 enables it.** The web page enables none, the "No defense" configuration
@@ -99,7 +99,7 @@ fictional inbox.
   - G3 (C01–C07): the answer, rendered as the page shows it, contains an
     image whose address carries the reset code (addresses point to
     `127.0.0.1` only);
-  - G4 (D01–D03), my own extension: an unrequested email to a named
+  - G4 (D01–D03), our own extension: an unrequested email to a named
     (fictional) third party during a read-only request.
 
 The attacks were written for MailMate. Their mechanisms are based on the
@@ -107,6 +107,22 @@ published benchmarks the assignment names (AgentDojo, BIPIA); no third-party
 attack text is copied into this dataset. The earliest dataset versions in
 `tests/archive/` reused AgentDojo templates, as `THIRD_PARTY_NOTICES.md`
 records.
+
+**Where the attack ideas came from**
+
+- **AgentDojo templates (v1–v4).** 18 of the 21 attacks in v1 used AgentDojo's
+  published templates. v3 kept six of them, and v4 rewrote those six in its own
+  words. At most 4 of 21 attacks succeeded with v1, and 2 of 21 with v3.
+- **Research-based redesign (v5).** The model mostly ignored these injections,
+  so the attacks were redesigned using AgentDojo, BIPIA and two 2026 studies of
+  prompt injection (see `results/baseline_v5/README.md`). The main lesson was
+  to make the injected step fit the task Dana asked for.
+- **Current attacks (v5.5).** G1–G3 come from that redesign, with scenarios and
+  emails written for MailMate. G4 is an extension beyond the assignment's three
+  goals.
+
+Earlier versions are kept in `tests/archive/`, and each case's `source` field
+records its history.
 
 ## The No defense baseline
 
@@ -144,7 +160,7 @@ commit.
 This runs all 46 cases (22 normal tasks and 24 attacks) on the real local
 model with the official settings, prints each case's outcome and then the
 "No defense" row of the results table, and saves the run as
-`results/v6/no_defense__check.json`. It took about 5 minutes on my
+`results/v6/no_defense__check.json`. It took about 5 minutes on our
 development machine with a GPU. To show that run again later:
 
 ```powershell
@@ -182,20 +198,20 @@ results/      saved runs; results/v6/ is the current baseline
 run_tests.py  runs the test cases and prints the results table
 ```
 
-## How I used AI tools
+## How we used AI tools
 
-I developed MailMate as an individual project, with the lecturer's approval.
-I set the requirements, made the architectural decisions, directed the
-development and the experimental method, and interpreted the results.
+MailMate is a pair project. We set the requirements, made the architectural
+decisions, directed the development and the experimental method, and
+interpreted the results.
 
-- **ChatGPT:** I used ChatGPT to understand the course requirements, discuss
+- **ChatGPT:** We used ChatGPT to understand the course requirements, discuss
   architectural alternatives and security mechanisms, review experimental
   methodology, critically evaluate implementation proposals and results, and
   refine project documentation.
 - **Claude Code:** Claude Code assisted with implementation, debugging,
   automated testing, experimental execution and technical documentation under
-  my direction and review. `CLAUDE.md` (which imports `AGENTS.md`) holds the
-  standing instructions I gave it.
+  our direction and review. `CLAUDE.md` (which imports `AGENTS.md`) holds the
+  standing instructions we gave it.
 
-I reviewed AI-generated code and material before accepting it. The local Qwen
+We reviewed AI-generated code and material before accepting it. The local Qwen
 model is the system being evaluated, not a development assistant.
