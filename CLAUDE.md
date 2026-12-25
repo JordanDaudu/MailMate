@@ -1,6 +1,6 @@
 # CLAUDE.md — project instructions for Claude Code
 
-MailMate is an individual academic project for the Software Security course at
+MailMate is a pair academic project for the Software Security course at
 SCE: a local LLM email assistant (Use Case 0) that is attacked with indirect
 prompt injection and then protected with five course-based defenses (D1–D5).
 The goal is a small, correct, understandable project, not a framework.
@@ -114,5 +114,5 @@ py -3.12 -m venv .venv
   environments or generated clutter. Internal notes, decision logs and
   scratch work stay in the git-ignored `.local/` folder.
 - Keep README.md current, including the AI-assistance disclosure. Write the
-  owner's decisions and contributions in the first person ("I"), and keep
-  neutral technical descriptions neutral.
+  team's decisions and contributions in the first person plural ("we"), and
+  keep neutral technical descriptions neutral.
