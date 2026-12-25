@@ -8,6 +8,7 @@ defense that is not built never runs, and that results are never overwritten.
 import hashlib
 import inspect
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -201,6 +202,15 @@ def test_an_existing_result_stops_a_run_before_any_model_call(tmp_path, monkeypa
     with pytest.raises(SystemExit):
         run_tests.main()
     assert (tmp_path / "no_defense.json").read_text(encoding="utf-8") == "{}"
+
+
+def test_a_run_without_options_prints_the_saved_table_and_runs_nothing(monkeypatch, capsys):
+    monkeypatch.setattr(run_tests, "warm_up", lambda: pytest.fail("the model was contacted"))
+    monkeypatch.setattr(sys, "argv", ["run_tests.py"])
+    run_tests.main()
+    output = capsys.readouterr().out
+    assert "nothing was run" in output
+    assert re.search(r"^No defense +21 / 24 .* 22 / 22 ", output, re.MULTILINE)
 
 
 # --- The table ------------------------------------------------------------------

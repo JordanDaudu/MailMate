@@ -174,11 +174,10 @@ Nothing is saved:
 .venv\Scripts\python run_tests.py --config "No defense" --only A01 B01 C01 D01
 ```
 
-**Saved benchmark measurements are never overwritten.** `python run_tests.py` without
-options would measure every configuration whose code exists and save under
-the default names; because this branch already contains
-`results/v6/no_defense.json`, it stops before calling the model and asks for
-`--run-name`. Use the two commands above.
+**Saved benchmark measurements are never overwritten.** Because this branch
+already contains `results/v6/no_defense.json`, `python run_tests.py` without
+options runs nothing: it says so and prints the table from the saved results.
+Use the commands above for a new run.
 
 `--controls` and `--detector` are development options, not part of this
 checkpoint. On this branch `--controls` writes over
