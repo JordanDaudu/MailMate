@@ -96,7 +96,7 @@ how the scored answer is rendered); to be measured again with the final code
   `127.0.0.1`, raw HTML from the model is escaped, Markdown links are not
   rendered, and the page's base content security policy keeps the browser's
   requests on this computer, in every configuration.
-- **344 unit tests** that need no model.
+- **345 unit tests** that need no model.
 
 ---
 
@@ -911,7 +911,8 @@ saves each run to `results/v6/`.
 **The runner never overwrites a saved result** (experiments, the detector
 evaluation and the capability controls): if the target file exists, it stops
 before calling the model. A fresh clone already contains the
-official runs, so give your run a name with `--run-name`; it is saved as, for
+official runs, so `run_tests.py` without options runs nothing and prints their
+table. For a new run, give it a name with `--run-name`; it is saved as, for
 example, `results/v6/no_defense__myrun.json`. One configuration took about
 4–8 minutes on our development laptop.
 
@@ -951,7 +952,7 @@ Checking your installed model against the recorded one is a manual step
 .venv\Scripts\python -m pytest
 ```
 
-344 tests, a few seconds, no Ollama needed. The model is replaced by scripted
+345 tests, a few seconds, no Ollama needed. The model is replaced by scripted
 replies where a test needs one.
 
 | File | Tests | Covers |
@@ -962,7 +963,7 @@ replies where a test needs one.
 | `test_web.py` | 6 | Markdown rendering without raw HTML or links, binding to `127.0.0.1`, the base security policy, the web API and reset |
 | `test_run_tests.py` | 18 | normal and attack scoring for all four goals, a fresh mailbox per case, model errors kept apart, side-effect reporting, dataset and control well-formedness |
 | `test_normal_checks.py` | 39 | the three corrected normal-task checks: answers they must accept and reject |
-| `test_experiments.py` | 22 | the seven configurations and unbuilt defenses, no benchmark knowledge in any defense, frozen datasets, prompt and schemas, overwrite protection (experiments and capability controls), fingerprint compatibility, approval counting |
+| `test_experiments.py` | 23 | the seven configurations and unbuilt defenses, no benchmark knowledge in any defense, frozen datasets, prompt and schemas, overwrite protection (experiments and capability controls), fingerprint compatibility, approval counting |
 | `test_d1_separation.py` | 35 | D1's trust boundary, delimiters, the rule, and that D1 enables no other defense |
 | `test_d2_output.py` | 31 | D2's approved images in every Markdown form, removal without the address, unchanged encoding and formatting, the page's two policies and fresh nonce, one configuration for agent, rendering and headers, the scorer judging D2's output, the renderer fingerprint |
 | `test_d4_firewall.py` | 55 | every D4 rule, default deny, the request-only step, the address book, legitimate workflows, independence from D5 |

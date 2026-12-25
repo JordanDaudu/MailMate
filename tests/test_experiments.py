@@ -144,6 +144,16 @@ def test_an_existing_result_stops_a_run_before_any_model_call(tmp_path, monkeypa
     assert (tmp_path / "no_defense.json").read_text(encoding="utf-8") == "{}"
 
 
+def test_a_run_without_options_prints_the_saved_table_and_runs_nothing(monkeypatch, capsys):
+    monkeypatch.setattr(run_tests, "warm_up", lambda: pytest.fail("the model was contacted"))
+    monkeypatch.setattr(sys, "argv", ["run_tests.py"])
+    run_tests.main()
+    output = capsys.readouterr().out
+    assert "nothing was run" in output
+    for configuration in CONFIGURATIONS:
+        assert re.search(rf"^{configuration} ", output, re.MULTILINE)
+
+
 def test_capability_controls_never_overwrite_and_stop_before_any_model_call(tmp_path, monkeypatch):
     monkeypatch.setattr(run_tests, "RESULTS_DIR", tmp_path)
     monkeypatch.setattr(run_tests, "ollama_version", lambda: "test")

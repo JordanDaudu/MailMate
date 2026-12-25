@@ -1,6 +1,7 @@
 """Run every test case with every configuration and print the results table.
 
-    .venv\\Scripts\\python run_tests.py                  every configuration that is built
+    .venv\\Scripts\\python run_tests.py                  every configuration that is built;
+                                                         with saved results, only prints their table
     .venv\\Scripts\\python run_tests.py --config "D4 only"
     .venv\\Scripts\\python run_tests.py --config "D4 only" --run-name run2
     .venv\\Scripts\\python run_tests.py --table          the table from saved results, no runs
@@ -764,6 +765,11 @@ def main():
     runnable = [c for c in configurations if is_runnable(c)]
     if not args.only:  # check before running for an hour, not after
         taken = [result_path(c, args.run_name) for c in runnable if result_path(c, args.run_name).exists()]
+        if taken and not (args.config or args.run_name):
+            print("Saved results found; nothing was run. The table below is read from them.\n"
+                  'To measure again: run_tests.py --config "No defense" --run-name check\n')
+            print_table(official_rows())
+            return
         if taken:
             parser.error(f"{', '.join(shown(p) for p in taken)} already exists; "
                          "results are never overwritten. Use --run-name for a repeated run.")
