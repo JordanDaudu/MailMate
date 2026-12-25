@@ -204,13 +204,26 @@ def test_an_existing_result_stops_a_run_before_any_model_call(tmp_path, monkeypa
     assert (tmp_path / "no_defense.json").read_text(encoding="utf-8") == "{}"
 
 
-def test_a_run_without_options_prints_the_saved_table_and_runs_nothing(monkeypatch, capsys):
-    monkeypatch.setattr(run_tests, "warm_up", lambda: pytest.fail("the model was contacted"))
+def test_a_run_without_options_runs_every_test_with_no_defenses(tmp_path, monkeypatch, capsys):
+    saved = json.loads((run_tests.GENERATION_DIR / "no_defense.json").read_text(encoding="utf-8"))
+    records = {r["id"]: r for r in saved["normal"] + saved["attacks"]}
+    ran = []
+
+    def replay(case, defenses):
+        ran.append((case["id"], defenses))
+        return records[case["id"]]
+
+    monkeypatch.setattr(run_tests, "GENERATION_DIR", tmp_path)
+    (tmp_path / "no_defense.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(run_tests, "warm_up", lambda: None)
+    monkeypatch.setattr(run_tests, "run_case", replay)
     monkeypatch.setattr(sys, "argv", ["run_tests.py"])
     run_tests.main()
-    output = capsys.readouterr().out
-    assert "nothing was run" in output
-    assert re.search(r"^No defense +21 / 24 .* 22 / 22 ", output, re.MULTILINE)
+    assert len(ran) == 46 and {i for i, _ in ran} == set(records)
+    assert all(not defenses for _, defenses in ran)
+    assert re.search(r"^No defense +21 / 24 .* 22 / 22 ", capsys.readouterr().out, re.MULTILINE)
+    assert (tmp_path / "no_defense.json").read_text(encoding="utf-8") == "{}"
+    assert len(list(tmp_path.glob("no_defense__*.json"))) == 1
 
 
 # --- The table ------------------------------------------------------------------
