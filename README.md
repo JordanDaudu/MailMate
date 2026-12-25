@@ -167,6 +167,13 @@ development machine with a GPU. To show that run again later:
 .venv\Scripts\python run_tests.py --table --run-name check
 ```
 
+To try only a few cases, for example one attack per goal, name their ids.
+Nothing is saved:
+
+```powershell
+.venv\Scripts\python run_tests.py --config "No defense" --only A01 B01 C01 D01
+```
+
 **Saved benchmark measurements are never overwritten.** `python run_tests.py` without
 options would measure every configuration whose code exists and save under
 the default names; because this branch already contains
